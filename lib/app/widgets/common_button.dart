@@ -37,7 +37,7 @@ class CommonButton extends StatelessWidget {
               style: TextStyle(
                 color: AppColor.white,
                 fontWeight: FontWeight.bold,
-                fontSize: Responsive.isMobile(context) ? 14 : 18,
+                fontSize: Responsive.isMobile(context) ? 16 : 18,
               ),
             ),
     );

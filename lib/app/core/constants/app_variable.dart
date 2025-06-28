@@ -4,4 +4,5 @@ final GlobalKey<ScaffoldMessengerState> rootScaffoldMessengerKey =
     GlobalKey<ScaffoldMessengerState>();
 
 String? userToken;
-String? roleId;
+String? role;
+String? userId;

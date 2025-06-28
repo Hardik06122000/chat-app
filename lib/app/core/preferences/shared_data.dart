@@ -4,8 +4,8 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 class TokenStorage {
   static final FlutterSecureStorage _storage = FlutterSecureStorage();
+  //##################################################################################
   static const String _tokenKey = 'token';
-  static const String _roleKey = 'roleId';
 
   /// Save user token securely
   static Future<void> saveToken(String token) async {
@@ -28,24 +28,51 @@ class TokenStorage {
     debugPrint("Delete Token $userToken");
   }
 
+  //##################################################################################
+  static const String _roleKey = 'roleId';
+
   /// Save user token securely
   static Future<void> saveRole(String role) async {
     await _storage.write(key: _roleKey, value: role);
-    roleId = role;
-    debugPrint("Save Role $roleId");
+    role = role;
+    debugPrint("Save Role $role");
   }
 
   /// Retrieve user token
   static Future<String?> getRole() async {
-    roleId = await _storage.read(key: _roleKey);
-    debugPrint("Get Role $roleId");
-    return roleId;
+    role = await _storage.read(key: _roleKey);
+    debugPrint("Get Role $role");
+    return role;
   }
 
   /// Delete stored token
   static Future<void> deleteRole() async {
     await _storage.delete(key: _roleKey);
-    roleId = null;
-    debugPrint("Delete Role $roleId");
+    role = null;
+    debugPrint("Delete Role $role");
+  }
+
+  //##################################################################################
+  static const String _idKey = 'userId';
+
+  /// Save user Id securely
+  static Future<void> saveId(String id) async {
+    await _storage.write(key: _idKey, value: id);
+    userId = id;
+    debugPrint("Save Id $userId");
+  }
+
+  /// Retrieve user Id
+  static Future<String?> getId() async {
+    userId = await _storage.read(key: _idKey);
+    debugPrint("Get Id $userId");
+    return userId;
+  }
+
+  /// Delete stored Id
+  static Future<void> deleteId() async {
+    await _storage.delete(key: _idKey);
+    userId = null;
+    debugPrint("Delete Id $userId");
   }
 }
