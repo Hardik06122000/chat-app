@@ -10,6 +10,10 @@ class ApiConst {
 
   // USER
   static String getUser = "User/GetAllUser";
+
+  // Chat
+  static String getChatHistory = "Chat/history";
+  static String getChatSummary = "Chat/summary";
 }
 
 // NikunjKakadiya EthanHunter007

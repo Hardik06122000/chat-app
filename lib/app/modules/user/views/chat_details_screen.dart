@@ -1,209 +1,29 @@
+import 'dart:async';
+import 'dart:developer';
+
 import 'package:chat_app/app/core/constants/app_color.dart';
+import 'package:chat_app/app/core/constants/app_variable.dart';
+import 'package:chat_app/app/modules/user/models/get_chat_history_response_model.dart';
+import 'package:chat_app/app/modules/user/provider/chat_history_provider.dart';
+import 'package:chat_app/app/modules/user/provider/chat_provider.dart';
+import 'package:chat_app/app/modules/user/services/signalR_services.dart';
+import 'package:chat_app/app/widgets/whatsapp_textfiled.dart';
 import 'package:flutter/material.dart';
-import 'package:emoji_picker_flutter/emoji_picker_flutter.dart';
-import 'package:flutter/foundation.dart' as foundation;
-
-class WhatsAppInputBar extends StatefulWidget {
-  final TextEditingController controller;
-  final VoidCallback onSend;
-  final VoidCallback onVoiceRecord;
-
-  const WhatsAppInputBar({
-    super.key,
-    required this.controller,
-    required this.onSend,
-    required this.onVoiceRecord,
-  });
-
-  @override
-  State<WhatsAppInputBar> createState() => _WhatsAppInputBarState();
-}
-
-class _WhatsAppInputBarState extends State<WhatsAppInputBar> {
-  bool _showEmojiPicker = false;
-  bool _showAttachmentOptions = false;
-  final FocusNode _focusNode = FocusNode();
-
-  void _toggleEmojiKeyboard() {
-    if (_showEmojiPicker) {
-      _focusNode.requestFocus();
-    } else {
-      _focusNode.unfocus();
-    }
-    setState(() => _showEmojiPicker = !_showEmojiPicker);
-  }
-
-  void _toggleAttachmentOptions() {
-    setState(() {
-      _showAttachmentOptions = !_showAttachmentOptions;
-      _showEmojiPicker = false;
-      _focusNode.unfocus();
-    });
-  }
-
-  @override
-  void dispose() {
-    _focusNode.dispose();
-    super.dispose();
-  }
-
-  Widget buildAttachmentOptions() {
-    final List<Map<String, dynamic>> options = [
-      {"icon": Icons.camera_alt, "label": "Camera"},
-      {"icon": Icons.mic, "label": "Record"},
-      {"icon": Icons.contacts, "label": "Contact"},
-      {"icon": Icons.photo, "label": "Gallery"},
-      {"icon": Icons.location_on, "label": "Location"},
-      {"icon": Icons.insert_drive_file, "label": "Document"},
-    ];
-
-    return Container(
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: AppColor.white,
-        borderRadius: BorderRadius.circular(10),
-      ),
-      child: Wrap(
-        alignment: WrapAlignment.center,
-        spacing: 80,
-        runSpacing: 20,
-        children: options.map((item) {
-          return Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              CircleAvatar(
-                backgroundColor: AppColor.primaryColor,
-                radius: 28,
-                child: IconButton(
-                  icon: Icon(item["icon"], size: 26, color: AppColor.white),
-                  onPressed: () {
-                    print("Clicked: ${item["label"]}");
-                    setState(() => _showAttachmentOptions = false);
-                  },
-                ),
-              ),
-              const SizedBox(height: 6),
-              Text(item["label"], style: const TextStyle(fontSize: 13)),
-            ],
-          );
-        }).toList(),
-      ),
-    );
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    bool isTyping = widget.controller.text.trim().isNotEmpty;
-
-    return Column(
-      children: [
-        if (_showAttachmentOptions) buildAttachmentOptions(),
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-          // color: Colors.grey[100],
-          child: Row(
-            children: [
-              // Emoji Toggle
-              IconButton(
-                icon: const Icon(
-                  Icons.emoji_emotions_outlined,
-                  color: Colors.grey,
-                ),
-                onPressed: _toggleEmojiKeyboard,
-              ),
-              // Text Field
-              Expanded(
-                child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 8),
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(30),
-                    border: Border.all(color: Colors.grey.shade300),
-                  ),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: TextField(
-                          controller: widget.controller,
-                          focusNode: _focusNode,
-                          decoration: const InputDecoration(
-                            contentPadding: EdgeInsets.only(left: 10),
-                            hintText: "Type a message",
-                            border: InputBorder.none,
-                          ),
-                          onChanged: (value) => setState(() {}),
-                          minLines: 1,
-                          maxLines: 2,
-                        ),
-                      ),
-                      // Attachment Icon Inside Text Field
-                      IconButton(
-                        icon: const Icon(Icons.attach_file, color: Colors.grey),
-                        onPressed: _toggleAttachmentOptions,
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-              const SizedBox(width: 8),
-              // Send or Mic Button
-              CircleAvatar(
-                backgroundColor: AppColor.primaryColor,
-                radius: 22,
-                child: IconButton(
-                  icon: Icon(
-                    isTyping ? Icons.send : Icons.mic,
-                    color: Colors.white,
-                  ),
-                  onPressed: isTyping ? widget.onSend : widget.onVoiceRecord,
-                ),
-              ),
-            ],
-          ),
-        ),
-        if (_showEmojiPicker)
-          SizedBox(
-            height: 250,
-            child: EmojiPicker(
-              onEmojiSelected: (category, emoji) {
-                widget.controller.text += emoji.emoji;
-                widget.controller.selection = TextSelection.fromPosition(
-                  TextPosition(offset: widget.controller.text.length),
-                );
-                setState(() {});
-              },
-              config: Config(
-                height: 256,
-                checkPlatformCompatibility: true,
-                emojiViewConfig: EmojiViewConfig(
-                  // Issue: https://github.com/flutter/flutter/issues/28894
-                  emojiSizeMax:
-                      28 *
-                      (foundation.defaultTargetPlatform == TargetPlatform.iOS
-                          ? 1.20
-                          : 1.0),
-                ),
-                viewOrderConfig: const ViewOrderConfig(
-                  top: EmojiPickerItem.categoryBar,
-                  middle: EmojiPickerItem.emojiView,
-                  bottom: EmojiPickerItem.searchBar,
-                ),
-                skinToneConfig: const SkinToneConfig(),
-                categoryViewConfig: const CategoryViewConfig(),
-                bottomActionBarConfig: const BottomActionBarConfig(),
-                searchViewConfig: const SearchViewConfig(),
-              ),
-            ),
-          ),
-      ],
-    );
-  }
-}
+import 'package:intl/intl.dart';
+import 'package:provider/provider.dart';
+import 'package:signalr_netcore/signalr_client.dart';
 
 class ChatDetailsScreen extends StatefulWidget {
-  final String image;
+  final String? image;
   final String name;
-  const ChatDetailsScreen({super.key, required this.image, required this.name});
+  final String toUserId;
+
+  const ChatDetailsScreen({
+    super.key,
+    this.image,
+    required this.name,
+    required this.toUserId,
+  });
 
   @override
   State<ChatDetailsScreen> createState() => _ChatDetailsScreenState();
@@ -211,56 +31,298 @@ class ChatDetailsScreen extends StatefulWidget {
 
 class _ChatDetailsScreenState extends State<ChatDetailsScreen> {
   final TextEditingController _messageController = TextEditingController();
+  final ScrollController _scrollController = ScrollController();
+  ChatHubService chatHubService = ChatHubService();
 
-  void _onSend() {
-    String msg = _messageController.text.trim();
-    if (msg.isNotEmpty) {
-      print("Sending: $msg");
-      _messageController.clear();
-      setState(() {});
-    }
+  bool isTyping = false;
+  Timer? _typingTimer;
+
+  final Set<String> onlineUsers = {};
+
+  @override
+  void initState() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      Provider.of<ChatHistoryProvider>(
+        context,
+        listen: false,
+      ).fetchChatHistory(context: context, toUserId: widget.toUserId);
+    });
+
+    chatHubService.hubConnection.off('ReceiveMessage');
+    chatHubService.hubConnection.off('UserTyping');
+    chatHubService.hubConnection.off('UserOnlineStatusChanged');
+
+    // Receive Message
+    chatHubService.hubConnection.on('ReceiveMessage', (arguments) {
+      final fromUserId = arguments?[0];
+      final message = arguments?[1];
+
+      if (fromUserId == null || message == null) return;
+      final provider = Provider.of<ChatHistoryProvider>(context, listen: false);
+
+      setState(() {
+        provider.getChatHistoryList.insert(
+          0,
+          ChatHistoryList(
+            toUserId: userId,
+            fromUserId: fromUserId.toString(),
+            message: message.toString(),
+            sentAt: DateTime.now().toIso8601String(),
+          ),
+        );
+      });
+
+      Provider.of<ChatProvider>(
+        context,
+        listen: false,
+      ).fetchChatSummary(context: context);
+
+      log('ReceiveMessage Success and Summary call sucess');
+      _scrollController.animateTo(
+        0.0,
+        duration: Duration(milliseconds: 300),
+        curve: Curves.easeOut,
+      );
+    });
+
+    // Typing
+    chatHubService.hubConnection.on('UserTyping', (arguments) {
+      final fromUserId = arguments?[0];
+      if (fromUserId == widget.toUserId) {
+        setState(() {
+          isTyping = true;
+        });
+
+        // Reset typing after timeout
+        _typingTimer?.cancel();
+        _typingTimer = Timer(Duration(seconds: 2), () {
+          setState(() {
+            isTyping = false;
+          });
+        });
+      }
+    });
+
+    chatHubService.hubConnection.on("UserOnlineStatusChanged", (args) {
+      final userId = args?[0] as String;
+      final isOnline = args?[1] as bool;
+
+      if (isOnline) {
+        onlineUsers.add(userId);
+      } else {
+        onlineUsers.remove(userId);
+      }
+
+      // Trigger UI rebuild or update
+    });
+
+    super.initState();
   }
 
-  void _onVoiceRecord() {
-    print("Voice recording...");
+  // Send Message
+  Future<void> sendMessage(String toUserId, String message) async {
+    try {
+      if (chatHubService.hubConnection.state != HubConnectionState.Connected) {
+        log('SignalR not connected. Trying to reconnect...');
+        await chatHubService.hubConnection.start();
+      }
+
+      await chatHubService.hubConnection.invoke(
+        'SendMessage',
+        args: [toUserId, message],
+      );
+
+      final provider = Provider.of<ChatHistoryProvider>(context, listen: false);
+      provider.getChatHistoryList.insert(
+        0,
+        ChatHistoryList(
+          toUserId: toUserId,
+          fromUserId: userId,
+          message: message,
+          sentAt: DateTime.now().toIso8601String(),
+        ),
+      );
+
+      log('SendMessage Success: ${_messageController.text}');
+      _messageController.clear();
+      _scrollController.animateTo(
+        0.0,
+        duration: Duration(milliseconds: 300),
+        curve: Curves.easeOut,
+      );
+      setState(() {});
+    } catch (e) {
+      log('SendMessage error: $e');
+    }
   }
 
   @override
   Widget build(BuildContext context) {
-    return SafeArea(
-      top: false,
-      child: Scaffold(
-        appBar: AppBar(
-          iconTheme: IconThemeData(color: AppColor.white),
-          backgroundColor: AppColor.primaryColor,
-          title: Row(
-            children: [
-              CircleAvatar(
-                child: ClipRRect(
-                  borderRadius: BorderRadiusGeometry.circular(20),
-                  child: Image.asset(widget.image),
-                ),
-              ),
-              SizedBox(width: 10),
-              Text(widget.name, style: TextStyle(color: AppColor.white)),
-            ],
-          ),
-          actions: [IconButton(onPressed: () {}, icon: Icon(Icons.more_horiz))],
-        ),
-        body: Column(
+    return Scaffold(
+      appBar: AppBar(
+        backgroundColor: AppColor.primaryColor,
+        iconTheme: IconThemeData(color: Colors.white),
+        title: Row(
           children: [
-            Expanded(
-              child: Container(color: Colors.grey[100]),
-            ), // Chat messages
-            WhatsAppInputBar(
-              controller: _messageController,
-              onSend: _onSend,
-              onVoiceRecord: _onVoiceRecord,
+            CircleAvatar(
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(20),
+                child: widget.image == null || widget.image!.isEmpty
+                    ? Text(widget.name[0])
+                    : Image.asset(widget.image!),
+              ),
             ),
-            SizedBox(height: 15),
+            SizedBox(width: 10),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(widget.name, style: TextStyle(color: Colors.white)),
+                Text(
+                  isTyping
+                      ? "typing..."
+                      : onlineUsers.contains(widget.toUserId)
+                      ? "online"
+                      : "",
+                  style: TextStyle(color: Colors.white70, fontSize: 14),
+                ),
+              ],
+            ),
           ],
         ),
       ),
+      body: Column(
+        children: [
+          Expanded(child: _buildMessageList()),
+          WhatsAppInputBar(
+            controller: _messageController,
+            onChanged: (text) {
+              if (text.isNotEmpty) {
+                chatHubService.hubConnection.invoke(
+                  'Typing',
+                  args: [widget.toUserId],
+                );
+              }
+            },
+            onSend: () => sendMessage(widget.toUserId, _messageController.text),
+          ),
+          SizedBox(height: 10),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildMessageList() {
+    return Consumer<ChatHistoryProvider>(
+      builder: (context, chatHistoryProvider, _) {
+        final messages = chatHistoryProvider.getChatHistoryList;
+        final currentUserId = userId;
+
+        return ListView.builder(
+          controller: _scrollController,
+          reverse: true,
+          padding: EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+          itemCount: messages.length,
+          itemBuilder: (context, index) {
+            final msg = messages[index];
+            final isCurrentUser = msg.fromUserId == currentUserId;
+
+            return GestureDetector(
+              onLongPress: () {
+                showDialog(
+                  context: context,
+                  builder: (_) => AlertDialog(
+                    title: Text("Edit or Delete"),
+                    actions: [
+                      TextButton(
+                        onPressed: () {
+                          // deleteMessage(msg.id!);
+                          Navigator.pop(context);
+                        },
+                        child: Text("Delete"),
+                      ),
+                      TextButton(
+                        onPressed: () {
+                          Navigator.pop(context);
+                          showDialog(
+                            context: context,
+                            builder: (_) {
+                              TextEditingController _editController =
+                                  TextEditingController(text: msg.message);
+                              return AlertDialog(
+                                title: Text("Edit Message"),
+                                content: TextField(controller: _editController),
+                                actions: [
+                                  TextButton(
+                                    onPressed: () {
+                                      // editMessage(
+                                      //   msg.id!,
+                                      //   _editController.text,
+                                      // );
+                                      Navigator.pop(context);
+                                    },
+                                    child: Text("Save"),
+                                  ),
+                                ],
+                              );
+                            },
+                          );
+                        },
+                        child: Text("Edit"),
+                      ),
+                    ],
+                  ),
+                );
+              },
+              child: Align(
+                alignment: isCurrentUser
+                    ? Alignment.centerRight
+                    : Alignment.centerLeft,
+                child: Container(
+                  margin: EdgeInsets.symmetric(vertical: 4, horizontal: 8),
+                  padding: EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                  decoration: BoxDecoration(
+                    color: isCurrentUser
+                        ? AppColor.primaryColor
+                        : AppColor.white,
+                    borderRadius: BorderRadius.only(
+                      topLeft: Radius.circular(12),
+                      topRight: Radius.circular(12),
+                      bottomLeft: Radius.circular(isCurrentUser ? 12 : 0),
+                      bottomRight: Radius.circular(isCurrentUser ? 0 : 12),
+                    ),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: isCurrentUser
+                        ? CrossAxisAlignment.end
+                        : CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        msg.message ?? "",
+                        style: TextStyle(
+                          fontSize: 16,
+                          color: isCurrentUser
+                              ? AppColor.white
+                              : AppColor.black,
+                        ),
+                      ),
+                      SizedBox(height: 4),
+                      Text(
+                        "${DateFormat('h:mm a').format(DateTime.parse(msg.sentAt ?? ""))}",
+                        style: TextStyle(
+                          fontSize: 11,
+                          color: isCurrentUser
+                              ? AppColor.white
+                              : AppColor.black,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            );
+          },
+        );
+      },
     );
   }
 }

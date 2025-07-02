@@ -2,6 +2,8 @@ class AppConst {
   static String SignIn = "Sign In";
   static String CreateUser = "Create user";
   static String UpdateUser = "Update user";
+  static String Admin = "Admin";
+  static String Client = "Client";
 
   static String SignUpDesc =
       "Create an account to access your package history and get real-time updates on all your shipments";

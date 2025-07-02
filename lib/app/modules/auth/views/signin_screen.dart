@@ -20,6 +20,13 @@ class _SignInScreenState extends State<SignInScreen> {
 
   final _formKey = GlobalKey<FormState>();
   bool isPasswordVisible = true;
+  // bool rememberMe = false;
+
+  // @override
+  // void initState() {
+  //   _loadCredentials();
+  //   super.initState();
+  // }
 
   @override
   void dispose() {
@@ -31,11 +38,13 @@ class _SignInScreenState extends State<SignInScreen> {
   /*Future<void> _loadCredentials() async {
     final prefs = await SharedPreferences.getInstance();
     final savedEmail = prefs.getString('saved_email');
+    final savedPassword = prefs.getString('saved_password');
     final remember = prefs.getBool('remember_me') ?? false;
 
-    if (remember && savedEmail != null) {
+    if (remember && savedEmail != null && savedPassword != null) {
       setState(() {
-        emailController.text = savedEmail;
+        usernameController.text = savedEmail;
+        passwordController.text = savedPassword;
         rememberMe = remember;
       });
     }
@@ -44,7 +53,8 @@ class _SignInScreenState extends State<SignInScreen> {
   /*Future<void> _saveCredentials() async {
     final prefs = await SharedPreferences.getInstance();
     if (rememberMe) {
-      await prefs.setString('saved_email', emailController.text);
+      await prefs.setString('saved_email', usernameController.text);
+      await prefs.setString('saved_password', passwordController.text);
       await prefs.setBool('remember_me', true);
     } else {
       await prefs.remove('saved_email');
@@ -55,6 +65,7 @@ class _SignInScreenState extends State<SignInScreen> {
   void _onSignIn() {
     if (_formKey.currentState!.validate()) {
       FocusScope.of(context).unfocus();
+      // _saveCredentials();
       Provider.of<AuthProvider>(context, listen: false).signInUser(
         context: context,
         email: usernameController.text,
@@ -135,7 +146,7 @@ class _SignInScreenState extends State<SignInScreen> {
                     return null;
                   },
                 ),
-                // _spacer(isMobile ? 10 : 20),
+                // _spacer(20),
                 // _buildRememberMeRow(),
                 _spacer(30),
                 Opacity(

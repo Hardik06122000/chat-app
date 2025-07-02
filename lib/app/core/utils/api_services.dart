@@ -16,7 +16,8 @@ import 'package:http/http.dart' as http;
 // String URL = "https://embroideryapp.avinyasoftware.com/api/";
 
 // Local
-String URL = "http://192.168.1.15/api/";
+String URL =
+    "https://e349-2401-4900-78ee-5d17-d00c-1580-3015-a011.ngrok-free.app/api/";
 
 Future<http.Response?> apiCall({
   required String? endpoint,
@@ -76,7 +77,10 @@ Future<http.Response?> apiCall({
       _handleUnauthorized(context!, response.body);
       return null;
     } else {
-      showSnackBar(context: context!, message: response.body);
+      showSnackBar(
+        context: context!,
+        message: response.reasonPhrase ?? "Something want wrong",
+      );
       return null;
     }
   } catch (e) {

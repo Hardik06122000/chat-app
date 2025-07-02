@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:developer';
 import 'package:chat_app/app/core/constants/app_api.dart';
 import 'package:chat_app/app/core/constants/app_variable.dart';
 import 'package:chat_app/app/core/utils/api_services.dart';
@@ -6,7 +7,8 @@ import 'package:chat_app/app/modules/auth/models/get_user_response_model.dart';
 import 'package:chat_app/app/modules/auth/models/signin_response_model.dart';
 import 'package:chat_app/app/core/preferences/shared_data.dart';
 import 'package:chat_app/app/modules/admin/views/admin_home_screen.dart';
-import 'package:chat_app/app/modules/user/views/user_home_screen.dart';
+import 'package:chat_app/app/modules/user/services/signalR_services.dart';
+import 'package:chat_app/app/modules/user/views/chat_screen.dart';
 import 'package:chat_app/app/widgets/common_snackbar.dart';
 import 'package:flutter/material.dart';
 
@@ -17,6 +19,8 @@ class AuthProvider extends ChangeNotifier {
   TextEditingController userNameController = TextEditingController();
   TextEditingController firstNameController = TextEditingController();
   TextEditingController lastNameController = TextEditingController();
+
+  ChatHubService chatHubService = ChatHubService();
 
   bool _isLoading = false;
 
@@ -54,6 +58,8 @@ class AuthProvider extends ChangeNotifier {
             userToken = await TokenStorage.getToken();
 
             getAuth(context: context, token: _signinResponse!.token!.data!);
+            chatHubService.connect();
+            startConnection();
           }
 
           showSnackBar(
@@ -67,11 +73,12 @@ class AuthProvider extends ChangeNotifier {
             message: _signinResponse?.token?.message ?? "",
           );
         }
-
+        _setLoading(false);
         notifyListeners();
       }
     } catch (e) {
       debugPrint("❌ Failed to Login: $e");
+      _setLoading(false);
     } finally {
       _setLoading(false);
     }
@@ -113,7 +120,7 @@ class AuthProvider extends ChangeNotifier {
           } else if (role == "User") {
             Navigator.pushAndRemoveUntil(
               context,
-              MaterialPageRoute(builder: (context) => UserHomeScreen()),
+              MaterialPageRoute(builder: (context) => ChatScreen()),
               (route) => false,
             );
           }
@@ -124,5 +131,10 @@ class AuthProvider extends ChangeNotifier {
     } catch (e) {
       debugPrint("❌ Failed to Get Auth: $e");
     }
+  }
+
+  Future<void> startConnection() async {
+    await chatHubService.hubConnection.start();
+    log("✅ SignalR Connect");
   }
 }
