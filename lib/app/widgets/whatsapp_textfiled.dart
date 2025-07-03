@@ -31,6 +31,7 @@ class _WhatsAppInputBarState extends State<WhatsAppInputBar> {
       _focusNode.unfocus();
     }
     setState(() => _showEmojiPicker = !_showEmojiPicker);
+    FocusManager.instance.primaryFocus!.unfocus();
   }
 
   void _toggleAttachmentOptions() {

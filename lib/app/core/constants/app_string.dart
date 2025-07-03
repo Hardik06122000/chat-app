@@ -2,6 +2,8 @@ class AppConst {
   static String SignIn = "Sign In";
   static String CreateUser = "Create user";
   static String UpdateUser = "Update user";
+  static String CreateAdmin = "Create Admin";
+  static String UpdateAdmin = "Update Admin";
   static String Admin = "Admin";
   static String Client = "Client";
 

@@ -1,5 +1,8 @@
+import 'dart:developer';
+
 import 'package:chat_app/app/core/constants/app_color.dart';
 import 'package:chat_app/app/modules/user/provider/chat_provider.dart';
+import 'package:chat_app/app/modules/user/services/signalR_services.dart';
 import 'package:chat_app/app/modules/user/views/chat_details_screen.dart';
 import 'package:chat_app/app/modules/user/views/user_profile_screen.dart';
 import 'package:chat_app/app/modules/user/views/user_screen.dart';
@@ -15,6 +18,10 @@ class ChatScreen extends StatefulWidget {
 }
 
 class _UserHomeScreenState extends State<ChatScreen> {
+  ChatHubService chatHubService = ChatHubService();
+
+  final Set<String> onlineUsers = {};
+
   @override
   void initState() {
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -24,6 +31,42 @@ class _UserHomeScreenState extends State<ChatScreen> {
       ).fetchChatSummary(context: context);
     });
     context.read<ChatProvider>().setLoadingAfterBuild(true);
+
+    if (mounted)
+      setState(() {
+        // Receive Message
+        chatHubService.hubConnection.on('ReceiveMessage', (arguments) {
+          final fromUserId = arguments?[0];
+          final message = arguments?[1];
+
+          if (fromUserId == null || message == null) return;
+
+          Provider.of<ChatProvider>(
+            context,
+            listen: false,
+          ).fetchChatSummary(context: context);
+          log("🗯 Chat Screen Count");
+        });
+
+        // Online - Offline
+        chatHubService.hubConnection.on("UserOnlineStatusChanged", (args) {
+          final userId = args?[0] as String;
+          final isOnline = args?[1] as bool;
+
+          if (isOnline) {
+            onlineUsers.add(userId);
+          } else {
+            onlineUsers.remove(userId);
+          }
+
+          Provider.of<ChatProvider>(
+            context,
+            listen: false,
+          ).fetchChatSummary(context: context);
+
+          log("🗯 Chat Screen User Online");
+        });
+      });
     super.initState();
   }
 
@@ -76,6 +119,9 @@ class _UserHomeScreenState extends State<ChatScreen> {
       ),
       body: Consumer<ChatProvider>(
         builder: (context, provider, child) {
+          if (provider.getChatSummaryList.isEmpty) {
+            return Center(child: Text("No user found"));
+          }
           // final onlineChatUsers = provider.getChatSummaryList
           //     .where((user) => user.isOnline == true)
           //     .toList();
@@ -96,14 +142,15 @@ class _UserHomeScreenState extends State<ChatScreen> {
                         child: Text(chatUser.userName?[0] ?? ""),
                       ),
                     ),
-                    Positioned(
-                      bottom: 0,
-                      right: 2,
-                      child: CircleAvatar(
-                        radius: 5,
-                        backgroundColor: Colors.green,
+                    if (chatUser.isOnline!)
+                      Positioned(
+                        bottom: 0,
+                        right: 2,
+                        child: CircleAvatar(
+                          radius: 5,
+                          backgroundColor: Colors.green,
+                        ),
                       ),
-                    ),
                   ],
                 ),
                 title: Text(chatUser.userName ?? ""),

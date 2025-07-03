@@ -1,4 +1,5 @@
 import 'package:chat_app/app/core/constants/app_color.dart';
+import 'package:chat_app/app/core/constants/app_variable.dart';
 import 'package:chat_app/app/modules/user/provider/user_provider.dart';
 import 'package:chat_app/app/modules/user/views/chat_details_screen.dart';
 import 'package:chat_app/app/widgets/common_button.dart';
@@ -41,17 +42,20 @@ class _UserScreenState extends State<UserScreen> {
       ),
       body: Consumer<UserProvider>(
         builder: (context, provider, child) {
+          final removeMeUsers = provider.getAllUserList
+              .where((user) => user.id != userId)
+              .toList();
           if (provider.isLoading) {
             return CommonLoader();
           }
-          if (provider.getAllUserList.isEmpty) {
+          if (removeMeUsers.isEmpty) {
             return Center(child: Text("No Users found."));
           }
           return ListView.builder(
-            itemCount: provider.getAllUserList.length,
+            itemCount: removeMeUsers.length,
             padding: EdgeInsets.only(top: 10),
             itemBuilder: (context, index) {
-              final user = provider.getAllUserList[index];
+              final user = removeMeUsers[index];
 
               return ListTile(
                 leading: CircleAvatar(
@@ -66,7 +70,7 @@ class _UserScreenState extends State<UserScreen> {
                     context,
                     MaterialPageRoute(
                       builder: (context) => ChatDetailsScreen(
-                        toUserId: "",
+                        toUserId: user.id!,
                         image: "",
                         name: user.name ?? "",
                       ),

@@ -1,4 +1,5 @@
 import 'package:chat_app/app/core/constants/app_color.dart';
+import 'package:chat_app/app/core/constants/app_variable.dart';
 import 'package:chat_app/app/modules/admin/provider/admin_provider.dart';
 import 'package:chat_app/app/modules/admin/views/create_user_screen.dart';
 import 'package:chat_app/app/modules/user/views/user_profile_screen.dart';
@@ -28,7 +29,7 @@ class _AgentHomeScreenState extends State<AgentHomeScreen> {
       Provider.of<AdminProvider>(
         context,
         listen: false,
-      ).fetchUser(context: context);
+      ).fetchUser(context: context, userID: userId!);
     });
     context.read<AdminProvider>().setLoadingAfterBuild(true);
     super.initState();
@@ -69,7 +70,7 @@ class _AgentHomeScreenState extends State<AgentHomeScreen> {
             return CommonLoader();
           }
           if (provider.getUserList.isEmpty) {
-            return Center(child: Text("No products found."));
+            return Center(child: Text("No user found."));
           }
           return ListView.builder(
             padding: EdgeInsets.all(8),
@@ -97,6 +98,7 @@ class _AgentHomeScreenState extends State<AgentHomeScreen> {
                                   userName: user.userName,
                                   firstName: user.name,
                                   lastName: user.lastName,
+                                  userID: user.id,
                                 ),
                               ),
                             );
@@ -109,10 +111,14 @@ class _AgentHomeScreenState extends State<AgentHomeScreen> {
                         child: IconButton(
                           icon: const Icon(Icons.delete, color: AppColor.white),
                           onPressed: () {
-                            provider.removeUser(
-                              context: context,
-                              userId: user.id,
-                            );
+                            provider
+                                .removeUser(context: context, userID: user.id)
+                                .then((value) {
+                                  provider.fetchUser(
+                                    context: context,
+                                    userID: userId!,
+                                  );
+                                });
                             FocusManager.instance.primaryFocus?.unfocus();
                           },
                         ),
@@ -137,7 +143,7 @@ class _AgentHomeScreenState extends State<AgentHomeScreen> {
             Provider.of<AdminProvider>(
               context,
               listen: false,
-            ).fetchUser(context: context);
+            ).fetchUser(context: context, userID: userId!);
           });
         },
         child: Icon(Icons.group_add_sharp, color: AppColor.white),

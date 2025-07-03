@@ -7,6 +7,7 @@ import 'package:chat_app/app/modules/auth/models/get_user_response_model.dart';
 import 'package:chat_app/app/modules/auth/models/signin_response_model.dart';
 import 'package:chat_app/app/core/preferences/shared_data.dart';
 import 'package:chat_app/app/modules/admin/views/admin_home_screen.dart';
+import 'package:chat_app/app/modules/super_admin/views/super_admin_home_screen.dart';
 import 'package:chat_app/app/modules/user/services/signalR_services.dart';
 import 'package:chat_app/app/modules/user/views/chat_screen.dart';
 import 'package:chat_app/app/widgets/common_snackbar.dart';
@@ -111,7 +112,13 @@ class AuthProvider extends ChangeNotifier {
               _getUserResponse!.userData!.firstName ?? "";
           lastNameController.text = _getUserResponse!.userData!.lastName ?? "";
 
-          if (role == "Admin") {
+          if (role == "SuperAdmin") {
+            Navigator.pushAndRemoveUntil(
+              context,
+              MaterialPageRoute(builder: (context) => SuperAdminHomeScreen()),
+              (route) => false,
+            );
+          } else if (role == "Admin") {
             Navigator.pushAndRemoveUntil(
               context,
               MaterialPageRoute(builder: (context) => AgentHomeScreen()),

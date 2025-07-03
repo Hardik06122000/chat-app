@@ -6,6 +6,7 @@ import 'package:chat_app/app/data/responsive_page.dart';
 import 'package:chat_app/app/widgets/common_button.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 class SignInScreen extends StatefulWidget {
   const SignInScreen({super.key});
@@ -20,13 +21,13 @@ class _SignInScreenState extends State<SignInScreen> {
 
   final _formKey = GlobalKey<FormState>();
   bool isPasswordVisible = true;
-  // bool rememberMe = false;
+  bool rememberMe = false;
 
-  // @override
-  // void initState() {
-  //   _loadCredentials();
-  //   super.initState();
-  // }
+  @override
+  void initState() {
+    _loadCredentials();
+    super.initState();
+  }
 
   @override
   void dispose() {
@@ -35,7 +36,7 @@ class _SignInScreenState extends State<SignInScreen> {
     super.dispose();
   }
 
-  /*Future<void> _loadCredentials() async {
+  Future<void> _loadCredentials() async {
     final prefs = await SharedPreferences.getInstance();
     final savedEmail = prefs.getString('saved_email');
     final savedPassword = prefs.getString('saved_password');
@@ -48,9 +49,9 @@ class _SignInScreenState extends State<SignInScreen> {
         rememberMe = remember;
       });
     }
-  }*/
+  }
 
-  /*Future<void> _saveCredentials() async {
+  Future<void> _saveCredentials() async {
     final prefs = await SharedPreferences.getInstance();
     if (rememberMe) {
       await prefs.setString('saved_email', usernameController.text);
@@ -60,12 +61,12 @@ class _SignInScreenState extends State<SignInScreen> {
       await prefs.remove('saved_email');
       await prefs.setBool('remember_me', false);
     }
-  }*/
+  }
 
   void _onSignIn() {
     if (_formKey.currentState!.validate()) {
       FocusScope.of(context).unfocus();
-      // _saveCredentials();
+      _saveCredentials();
       Provider.of<AuthProvider>(context, listen: false).signInUser(
         context: context,
         email: usernameController.text,
@@ -146,8 +147,8 @@ class _SignInScreenState extends State<SignInScreen> {
                     return null;
                   },
                 ),
-                // _spacer(20),
-                // _buildRememberMeRow(),
+                _spacer(20),
+                _buildRememberMeRow(),
                 _spacer(30),
                 Opacity(
                   opacity: authProvider.isLoading ? 0.5 : 1,
@@ -215,20 +216,20 @@ class _SignInScreenState extends State<SignInScreen> {
     ),
   );
 
-  // Widget _buildRememberMeRow() => Row(
-  //   children: [
-  //     Row(
-  //       children: [
-  //         Checkbox(
-  //           activeColor: AppColor.primaryColor,
-  //           value: rememberMe,
-  //           onChanged: (value) => setState(() => rememberMe = value ?? false),
-  //         ),
-  //         const Text("Remember Me"),
-  //       ],
-  //     ),
-  //   ],
-  // );
+  Widget _buildRememberMeRow() => Row(
+    children: [
+      Row(
+        children: [
+          Checkbox(
+            activeColor: AppColor.primaryColor,
+            value: rememberMe,
+            onChanged: (value) => setState(() => rememberMe = value ?? false),
+          ),
+          const Text("Remember Me"),
+        ],
+      ),
+    ],
+  );
 
   Widget _spacer(double height) => SizedBox(height: height);
 }

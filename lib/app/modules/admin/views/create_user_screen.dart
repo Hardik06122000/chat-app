@@ -1,6 +1,5 @@
 import 'package:chat_app/app/core/constants/app_color.dart';
 import 'package:chat_app/app/core/constants/app_string.dart';
-import 'package:chat_app/app/core/constants/app_variable.dart';
 import 'package:chat_app/app/modules/admin/provider/admin_provider.dart';
 import 'package:chat_app/app/widgets/common_button.dart';
 import 'package:chat_app/app/widgets/common_textfiled.dart';
@@ -10,13 +9,14 @@ import 'package:provider/provider.dart';
 // ignore: must_be_immutable
 class CreateUserScreen extends StatefulWidget {
   final bool isEdit;
-  String? userName, firstName, lastName;
+  String? userName, firstName, lastName, userID;
   CreateUserScreen({
     super.key,
     required this.isEdit,
     this.firstName,
     this.lastName,
     this.userName,
+    this.userID,
   });
 
   @override
@@ -69,6 +69,7 @@ class _CreateUserScreenState extends State<CreateUserScreen> {
               controller: usernameController,
               title: "Username",
               hintText: "Enter username",
+              ignorePointers: widget.isEdit,
             ),
             SizedBox(height: 20),
             CommonTextFiled(
@@ -109,7 +110,7 @@ class _CreateUserScreenState extends State<CreateUserScreen> {
     widget.isEdit
         ? Provider.of<AdminProvider>(context, listen: false).updateUser(
             context: context,
-            id: userId!,
+            id: widget.userID!,
             firstName: firstController.text,
             lastname: lastnameController.text,
             password: passwordController.text,

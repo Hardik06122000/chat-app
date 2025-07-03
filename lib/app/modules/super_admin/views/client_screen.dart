@@ -1,19 +1,37 @@
 import 'package:chat_app/app/core/constants/app_color.dart';
 import 'package:chat_app/app/modules/admin/provider/admin_provider.dart';
 import 'package:chat_app/app/modules/admin/views/create_user_screen.dart';
-import 'package:chat_app/app/modules/user/views/user_profile_screen.dart';
+import 'package:chat_app/app/modules/user/provider/user_provider.dart';
 import 'package:chat_app/app/widgets/common_button.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 class ClientScreen extends StatefulWidget {
-  const ClientScreen({super.key});
+  final String adminName;
+  final String userID;
+  const ClientScreen({
+    super.key,
+    required this.userID,
+    required this.adminName,
+  });
 
   @override
   State<ClientScreen> createState() => _ClientScreenState();
 }
 
 class _ClientScreenState extends State<ClientScreen> {
+  @override
+  void initState() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      Provider.of<AdminProvider>(
+        context,
+        listen: false,
+      ).fetchUser(context: context, userID: widget.userID);
+    });
+    context.read<UserProvider>().setLoadingAfterBuild(true);
+    super.initState();
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -23,25 +41,10 @@ class _ClientScreenState extends State<ClientScreen> {
         title: Padding(
           padding: EdgeInsets.only(left: 12),
           child: Text(
-            "Client Dashboard",
+            "${widget.adminName} all user",
             style: TextStyle(color: AppColor.white),
           ),
         ),
-        actions: [
-          CircleAvatar(
-            backgroundColor: AppColor.white,
-            child: IconButton(
-              onPressed: () {
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(builder: (context) => UserProfileScreen()),
-                );
-              },
-              icon: Icon(Icons.person),
-            ),
-          ),
-          SizedBox(width: 15),
-        ],
       ),
       body: Consumer<AdminProvider>(
         builder: (context, provider, child) {
@@ -49,7 +52,7 @@ class _ClientScreenState extends State<ClientScreen> {
             return CommonLoader();
           }
           if (provider.getUserList.isEmpty) {
-            return Center(child: Text("No products found."));
+            return Center(child: Text("No user found."));
           }
           return ListView.builder(
             padding: EdgeInsets.all(8),
@@ -89,10 +92,10 @@ class _ClientScreenState extends State<ClientScreen> {
                         child: IconButton(
                           icon: const Icon(Icons.delete, color: AppColor.white),
                           onPressed: () {
-                            provider.removeUser(
-                              context: context,
-                              userId: user.id,
-                            );
+                            Provider.of<AdminProvider>(
+                              context,
+                              listen: false,
+                            ).removeUser(context: context, userID: user.id);
                             FocusManager.instance.primaryFocus?.unfocus();
                           },
                         ),
@@ -117,7 +120,7 @@ class _ClientScreenState extends State<ClientScreen> {
             Provider.of<AdminProvider>(
               context,
               listen: false,
-            ).fetchUser(context: context);
+            ).fetchUser(context: context, userID: widget.userID);
           });
         },
         child: Icon(Icons.group_add_sharp, color: AppColor.white),

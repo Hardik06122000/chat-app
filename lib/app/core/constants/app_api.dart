@@ -1,12 +1,19 @@
 class ApiConst {
+  // AUTH
   static String signIn = "Auth/login";
   static String getAuth = "Auth/me";
 
+  // SUPER ADMIN
+  static String getAdmin = "Admin/GetAllAdmin";
+  static String createAdmin = "Admin/RegisterAdmin";
+  static String updateAdmin = "Admin";
+  static String deleteAdmin = "Admin";
+
   // ADMIN
-  static String createUser = "User/RegisterUser";
   static String getAdminUser = "Admin/GetAllUser";
-  static String deleteUser = "User";
+  static String createUser = "User/RegisterUser";
   static String updateUser = "User";
+  static String deleteUser = "User";
 
   // USER
   static String getUser = "User/GetAllUser";

@@ -1,4 +1,6 @@
 import 'package:chat_app/app/core/constants/app_color.dart';
+import 'package:chat_app/app/core/utils/api_services.dart';
+import 'package:chat_app/app/core/utils/utilsz.dart';
 import 'package:chat_app/app/modules/auth/provider/auth_provider.dart';
 import 'package:chat_app/app/widgets/common_button.dart';
 import 'package:chat_app/app/widgets/common_textfiled.dart';
@@ -64,6 +66,34 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
                   isMobile: isMobile,
                   icon: Icons.person,
                   ignorePointers: true,
+                ),
+                SizedBox(height: 30),
+                InkWell(
+                  borderRadius: BorderRadius.circular(15),
+                  onTap: () {
+                    handleUnauthorized(context, "Logout Successfully", true);
+                  },
+                  child: Container(
+                    width: double.infinity,
+                    height:
+                        Utils.fullScreenHeight(context) *
+                        (Responsive.isMobile(context) ? 0.06 : 0.07),
+                    decoration: BoxDecoration(
+                      color: Colors.red.shade100,
+                      border: Border.all(color: AppColor.red),
+                      borderRadius: BorderRadius.circular(15),
+                    ),
+                    child: Center(
+                      child: Text(
+                        "Logout",
+                        style: TextStyle(
+                          color: AppColor.red,
+                          fontWeight: FontWeight.bold,
+                          fontSize: 18,
+                        ),
+                      ),
+                    ),
+                  ),
                 ),
               ],
             );

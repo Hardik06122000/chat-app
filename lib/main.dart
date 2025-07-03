@@ -5,6 +5,7 @@ import 'package:chat_app/app/core/preferences/shared_data.dart';
 import 'package:chat_app/app/modules/admin/provider/admin_provider.dart';
 import 'package:chat_app/app/modules/auth/provider/auth_provider.dart';
 import 'package:chat_app/app/modules/splash/splash_screen.dart';
+import 'package:chat_app/app/modules/super_admin/provider/super_admin_provider.dart';
 import 'package:chat_app/app/modules/user/provider/chat_history_provider.dart';
 import 'package:chat_app/app/modules/user/provider/chat_provider.dart';
 import 'package:chat_app/app/modules/user/provider/user_provider.dart';
@@ -24,6 +25,9 @@ void main() async {
         ChangeNotifierProvider<AdminProvider>(create: (_) => AdminProvider()),
         ChangeNotifierProvider<UserProvider>(create: (_) => UserProvider()),
         ChangeNotifierProvider<ChatProvider>(create: (_) => ChatProvider()),
+        ChangeNotifierProvider<SuperAdminProvider>(
+          create: (_) => SuperAdminProvider(),
+        ),
         ChangeNotifierProvider<ChatHistoryProvider>(
           create: (_) => ChatHistoryProvider(),
         ),

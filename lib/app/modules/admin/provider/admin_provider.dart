@@ -68,7 +68,7 @@ class AdminProvider extends ChangeNotifier {
             Provider.of<AdminProvider>(
               context,
               listen: false,
-            ).fetchUser(context: context);
+            ).fetchUser(context: context, userID: userId!);
           }
         } else {
           showSnackBar(
@@ -86,14 +86,17 @@ class AdminProvider extends ChangeNotifier {
     }
   }
 
-  Future<void> fetchUser({required BuildContext context}) async {
+  Future<void> fetchUser({
+    required BuildContext context,
+    required String userID,
+  }) async {
     _setLoading(true);
 
     try {
       final response = await apiCall(
         context: context,
         endpoint: ApiConst.getAdminUser,
-        queryParameter: "adminId=$userId",
+        queryParameter: "adminId=$userID",
         isGet: true,
       );
 
@@ -136,7 +139,7 @@ class AdminProvider extends ChangeNotifier {
     try {
       final response = await apiCall(
         context: context,
-        endpoint: ApiConst.createUser,
+        endpoint: ApiConst.updateUser,
         urlParameter: id,
         isPut: true,
         Object: CreateUserRequestModel(
@@ -148,35 +151,34 @@ class AdminProvider extends ChangeNotifier {
 
       if (response != null) {
         final decoded = json.decode(response.body);
-        CreateUserResponseModel _createUserResponse =
+        CreateUserResponseModel updateUserResponse =
             CreateUserResponseModel.fromJson(decoded);
 
-        if (_createUserResponse.status == 200 &&
-            _createUserResponse.isSuccess == true) {
-          if (_createUserResponse.data != null) {
+        if (updateUserResponse.status == 200 &&
+            updateUserResponse.isSuccess == true) {
+          if (updateUserResponse.data != null) {
             showSnackBar(
               isSuccess: true,
               context: context,
-              message:
-                  _createUserResponse.message ?? "Update User Successfully",
+              message: updateUserResponse.message ?? "Update User Successfully",
             );
             Navigator.pop(context);
             Provider.of<AdminProvider>(
               context,
               listen: false,
-            ).fetchUser(context: context);
+            ).fetchUser(context: context, userID: userId!);
           }
         } else {
           showSnackBar(
             context: context,
-            message: _createUserResponse.message ?? "",
+            message: updateUserResponse.message ?? "",
           );
         }
 
         notifyListeners();
       }
     } catch (e) {
-      debugPrint("❌ Failed to Create User: $e");
+      debugPrint("❌ Failed to Update User: $e");
     } finally {
       _setLoading(false);
     }
@@ -184,7 +186,7 @@ class AdminProvider extends ChangeNotifier {
 
   Future<void> removeUser({
     required BuildContext context,
-    String? userId,
+    String? userID,
   }) async {
     _setLoading(true);
 
@@ -192,32 +194,26 @@ class AdminProvider extends ChangeNotifier {
       final response = await apiCall(
         context: context,
         endpoint: ApiConst.deleteUser,
-        urlParameter: "${userId}",
+        urlParameter: userID,
         isDelete: true,
       );
 
       if (response != null) {
-        DeleteUserResponseModel deleteProductResponse =
+        DeleteUserResponseModel deleteUserResponse =
             DeleteUserResponseModel.fromJson(json.decode(response.body));
 
-        if (deleteProductResponse.status == 200 &&
-            deleteProductResponse.isSuccess!) {
-          if (deleteProductResponse.data!) {
+        if (deleteUserResponse.status == 200 && deleteUserResponse.isSuccess!) {
+          if (deleteUserResponse.data!) {
             showSnackBar(
               context: context,
               isSuccess: true,
-              message: deleteProductResponse.message ?? "",
+              message: deleteUserResponse.message ?? "",
             );
-
-            Provider.of<AdminProvider>(
-              context,
-              listen: false,
-            ).fetchUser(context: context);
           }
         } else {
           showSnackBar(
             context: context,
-            message: deleteProductResponse.message ?? "",
+            message: deleteUserResponse.message ?? "",
           );
         }
 

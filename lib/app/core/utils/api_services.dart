@@ -16,8 +16,7 @@ import 'package:http/http.dart' as http;
 // String URL = "https://embroideryapp.avinyasoftware.com/api/";
 
 // Local
-String URL =
-    "https://e349-2401-4900-78ee-5d17-d00c-1580-3015-a011.ngrok-free.app/api/";
+String URL = "https://c90c-150-107-241-125.ngrok-free.app/api/";
 
 Future<http.Response?> apiCall({
   required String? endpoint,
@@ -73,8 +72,9 @@ Future<http.Response?> apiCall({
 
     if (response!.statusCode == HttpStatus.ok) {
       response = response;
+      log("📤 Response Body: ${response.body}");
     } else if (response.statusCode == HttpStatus.unauthorized) {
-      _handleUnauthorized(context!, response.body);
+      handleUnauthorized(context!, response.body, false);
       return null;
     } else {
       showSnackBar(
@@ -91,9 +91,11 @@ Future<http.Response?> apiCall({
   return response;
 }
 
-void _handleUnauthorized(BuildContext context, String message) {
+void handleUnauthorized(BuildContext context, String message, bool isSucess) {
   TokenStorage.deleteToken();
-  showSnackBar(context: context, message: message);
+  TokenStorage.deleteRole();
+  TokenStorage.deleteId();
+  showSnackBar(isSuccess: isSucess, context: context, message: message);
   Navigator.pushAndRemoveUntil(
     context,
     MaterialPageRoute(builder: (_) => const SignInScreen()),

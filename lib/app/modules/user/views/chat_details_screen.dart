@@ -42,10 +42,12 @@ class _ChatDetailsScreenState extends State<ChatDetailsScreen> {
   @override
   void initState() {
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      Provider.of<ChatHistoryProvider>(
-        context,
-        listen: false,
-      ).fetchChatHistory(context: context, toUserId: widget.toUserId);
+      if (widget.toUserId.isNotEmpty) {
+        Provider.of<ChatHistoryProvider>(
+          context,
+          listen: false,
+        ).fetchChatHistory(context: context, toUserId: widget.toUserId);
+      }
     });
 
     chatHubService.hubConnection.off('ReceiveMessage');
@@ -71,11 +73,6 @@ class _ChatDetailsScreenState extends State<ChatDetailsScreen> {
           ),
         );
       });
-
-      Provider.of<ChatProvider>(
-        context,
-        listen: false,
-      ).fetchChatSummary(context: context);
 
       log('ReceiveMessage Success and Summary call sucess');
       _scrollController.animateTo(
@@ -216,6 +213,10 @@ class _ChatDetailsScreenState extends State<ChatDetailsScreen> {
       builder: (context, chatHistoryProvider, _) {
         final messages = chatHistoryProvider.getChatHistoryList;
         final currentUserId = userId;
+
+        if (messages.isEmpty) {
+          return Center(child: Text("No message found"));
+        }
 
         return ListView.builder(
           controller: _scrollController,
