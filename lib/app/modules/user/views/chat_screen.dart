@@ -82,7 +82,7 @@ class _UserHomeScreenState extends State<ChatScreen> {
       originalDateTime.hour,
       originalDateTime.minute,
       originalDateTime.second,
-    );
+    ).add(Duration(minutes: 30, hours: 5));
 
     // Format separately
     String formattedDate = DateFormat('dd/MM/yyyy').format(adjustedDateTime);
@@ -114,7 +114,7 @@ class _UserHomeScreenState extends State<ChatScreen> {
               icon: Icon(Icons.person),
             ),
           ),
-          SizedBox(width: 10),
+          SizedBox(width: 15),
         ],
       ),
       body: Consumer<ChatProvider>(
@@ -155,14 +155,21 @@ class _UserHomeScreenState extends State<ChatScreen> {
                 ),
                 title: Text(chatUser.userName ?? ""),
                 subtitle: Text(chatUser.lastMessage ?? ""),
-                trailing: Column(
-                  crossAxisAlignment: CrossAxisAlignment.center,
+                trailing: Row(
+                  mainAxisSize: MainAxisSize.min,
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    Flexible(child: Text("${result['date']}")),
-                    Flexible(child: Text("${result['time']}")),
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.center,
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Flexible(child: Text("${result['date']}")),
+                        Flexible(child: Text("${result['time']}")),
+                      ],
+                    ),
                     if ((chatUser.unreadCount) > 0)
                       Container(
+                        margin: EdgeInsets.only(left: 10),
                         decoration: BoxDecoration(
                           color: AppColor.primaryColor,
                           shape: BoxShape.circle,

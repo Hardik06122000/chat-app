@@ -1,18 +1,27 @@
 import 'dart:convert';
 
 import 'package:chat_app/app/core/constants/app_api.dart';
-import 'package:chat_app/app/core/utils/api_services.dart';
+import 'package:chat_app/app/core/constants/app_variable.dart';
+import 'package:chat_app/app/core/services/api_services.dart';
 import 'package:chat_app/app/modules/user/models/get_chat_history_response_model.dart';
 import 'package:chat_app/app/widgets/common_snackbar.dart';
 import 'package:flutter/material.dart';
 
 class ChatHistoryProvider extends ChangeNotifier {
-  List<ChatHistoryList> _getChatHistoryList = [];
+  List<Messages> _getChatHistoryList = [];
+  List<Messages> get getChatHistoryList => _getChatHistoryList;
 
-  List<ChatHistoryList> get getChatHistoryList => _getChatHistoryList;
   bool get isLoading => _isLoading;
-
   bool _isLoading = false;
+
+  int _currentPage = 1;
+  int get currentPage => _currentPage;
+
+  bool _hasMore = true;
+  bool get hasMore => _hasMore;
+
+  bool _isFetchingMore = false;
+  bool get isFetchingMore => _isFetchingMore;
 
   void setLoadingAfterBuild(bool value) {
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -28,14 +37,23 @@ class ChatHistoryProvider extends ChangeNotifier {
   Future<void> fetchChatHistory({
     required BuildContext context,
     required String toUserId,
+    int pageNumber = 1,
+    bool isLoadMore = false,
   }) async {
-    _setLoading(true);
+    if (isLoadMore) {
+      _isFetchingMore = true;
+      notifyListeners();
+    } else {
+      _setLoading(true);
+    }
 
     try {
       final response = await apiCall(
         context: context,
         endpoint: ApiConst.getChatHistory,
-        urlParameter: toUserId,
+        // urlParameter: toUserId,
+        queryParameter:
+            "fromUserId=${userId}&toUserId=${toUserId}&pageNumber=${pageNumber}&pageSize=50",
         isGet: true,
       );
 
@@ -46,12 +64,18 @@ class ChatHistoryProvider extends ChangeNotifier {
 
         if (getChatHistoryResponse.status == 200 &&
             getChatHistoryResponse.isSuccess!) {
-          if (getChatHistoryResponse.chatHistoryList != null) {
-            _getChatHistoryList = getChatHistoryResponse
-                .chatHistoryList!
-                .reversed
-                .toList();
+          final newMessages =
+              getChatHistoryResponse.chatHistory?.messages ?? [];
+
+          if (isLoadMore) {
+            _getChatHistoryList.addAll(newMessages);
+          } else {
+            _getChatHistoryList = newMessages.toList();
           }
+
+          // Check if more data is available
+          _hasMore = newMessages.length >= 20; // Adjust if page size differs
+          _currentPage = pageNumber;
         } else {
           showSnackBar(
             context: context,
@@ -63,7 +87,11 @@ class ChatHistoryProvider extends ChangeNotifier {
     } catch (e) {
       debugPrint("❌ Error parsing user data: $e");
     } finally {
-      _setLoading(false);
+      if (isLoadMore) {
+        _isFetchingMore = false;
+      } else {
+        _setLoading(false);
+      }
     }
   }
 }

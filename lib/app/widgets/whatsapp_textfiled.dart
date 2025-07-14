@@ -34,13 +34,13 @@ class _WhatsAppInputBarState extends State<WhatsAppInputBar> {
     FocusManager.instance.primaryFocus!.unfocus();
   }
 
-  void _toggleAttachmentOptions() {
-    setState(() {
-      _showAttachmentOptions = !_showAttachmentOptions;
-      _showEmojiPicker = false;
-      _focusNode.unfocus();
-    });
-  }
+  // void _toggleAttachmentOptions() {
+  //   setState(() {
+  //     _showAttachmentOptions = !_showAttachmentOptions;
+  //     _showEmojiPicker = false;
+  //     _focusNode.unfocus();
+  //   });
+  // }
 
   @override
   void dispose() {

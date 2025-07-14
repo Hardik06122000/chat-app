@@ -1,5 +1,5 @@
 import 'package:chat_app/app/core/constants/app_color.dart';
-import 'package:chat_app/app/core/utils/api_services.dart';
+import 'package:chat_app/app/core/services/api_services.dart';
 import 'package:chat_app/app/core/utils/utilsz.dart';
 import 'package:chat_app/app/modules/auth/provider/auth_provider.dart';
 import 'package:chat_app/app/widgets/common_button.dart';

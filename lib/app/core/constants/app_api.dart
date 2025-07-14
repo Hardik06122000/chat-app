@@ -4,7 +4,8 @@ class ApiConst {
   static String getAuth = "Auth/me";
 
   // SUPER ADMIN
-  static String getAdmin = "Admin/GetAllAdmin";
+  // static String getAdmin = "Admin/GetAllAdmin";
+  static String getAdmin = "Admin/GetAdminUserChatTree";
   static String createAdmin = "Admin/RegisterAdmin";
   static String updateAdmin = "Admin";
   static String deleteAdmin = "Admin";

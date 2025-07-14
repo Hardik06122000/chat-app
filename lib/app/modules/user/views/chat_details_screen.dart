@@ -5,7 +5,6 @@ import 'package:chat_app/app/core/constants/app_color.dart';
 import 'package:chat_app/app/core/constants/app_variable.dart';
 import 'package:chat_app/app/modules/user/models/get_chat_history_response_model.dart';
 import 'package:chat_app/app/modules/user/provider/chat_history_provider.dart';
-import 'package:chat_app/app/modules/user/provider/chat_provider.dart';
 import 'package:chat_app/app/modules/user/services/signalR_services.dart';
 import 'package:chat_app/app/widgets/whatsapp_textfiled.dart';
 import 'package:flutter/material.dart';
@@ -41,6 +40,7 @@ class _ChatDetailsScreenState extends State<ChatDetailsScreen> {
 
   @override
   void initState() {
+    // ===================================================== Chat Hsistory API Call =====================================================
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (widget.toUserId.isNotEmpty) {
         Provider.of<ChatHistoryProvider>(
@@ -50,11 +50,31 @@ class _ChatDetailsScreenState extends State<ChatDetailsScreen> {
       }
     });
 
+    // ===================================================== Pagination =====================================================
+    _scrollController.addListener(() {
+      if (_scrollController.position.pixels >=
+          _scrollController.position.maxScrollExtent - 50) {
+        final chatProvider = Provider.of<ChatHistoryProvider>(
+          context,
+          listen: false,
+        );
+        if (chatProvider.hasMore && !chatProvider.isFetchingMore) {
+          chatProvider.fetchChatHistory(
+            context: context,
+            toUserId: widget.toUserId,
+            pageNumber: chatProvider.currentPage + 1,
+            isLoadMore: true,
+          );
+        }
+      }
+    });
+
+    // ===================================================== Hub Services Off =====================================================
     chatHubService.hubConnection.off('ReceiveMessage');
     chatHubService.hubConnection.off('UserTyping');
     chatHubService.hubConnection.off('UserOnlineStatusChanged');
 
-    // Receive Message
+    // ===================================================== Hub Receive Message =====================================================
     chatHubService.hubConnection.on('ReceiveMessage', (arguments) {
       final fromUserId = arguments?[0];
       final message = arguments?[1];
@@ -65,7 +85,7 @@ class _ChatDetailsScreenState extends State<ChatDetailsScreen> {
       setState(() {
         provider.getChatHistoryList.insert(
           0,
-          ChatHistoryList(
+          Messages(
             toUserId: userId,
             fromUserId: fromUserId.toString(),
             message: message.toString(),
@@ -82,7 +102,7 @@ class _ChatDetailsScreenState extends State<ChatDetailsScreen> {
       );
     });
 
-    // Typing
+    // ===================================================== Hub Typing =====================================================
     chatHubService.hubConnection.on('UserTyping', (arguments) {
       final fromUserId = arguments?[0];
       if (fromUserId == widget.toUserId) {
@@ -100,6 +120,7 @@ class _ChatDetailsScreenState extends State<ChatDetailsScreen> {
       }
     });
 
+    // ===================================================== Hub Online - Offline =====================================================
     chatHubService.hubConnection.on("UserOnlineStatusChanged", (args) {
       final userId = args?[0] as String;
       final isOnline = args?[1] as bool;
@@ -109,14 +130,12 @@ class _ChatDetailsScreenState extends State<ChatDetailsScreen> {
       } else {
         onlineUsers.remove(userId);
       }
-
-      // Trigger UI rebuild or update
     });
 
     super.initState();
   }
 
-  // Send Message
+  // ===================================================== Hub Send Message =====================================================
   Future<void> sendMessage(String toUserId, String message) async {
     try {
       if (chatHubService.hubConnection.state != HubConnectionState.Connected) {
@@ -132,7 +151,7 @@ class _ChatDetailsScreenState extends State<ChatDetailsScreen> {
       final provider = Provider.of<ChatHistoryProvider>(context, listen: false);
       provider.getChatHistoryList.insert(
         0,
-        ChatHistoryList(
+        Messages(
           toUserId: toUserId,
           fromUserId: userId,
           message: message,
@@ -151,6 +170,22 @@ class _ChatDetailsScreenState extends State<ChatDetailsScreen> {
     } catch (e) {
       log('SendMessage error: $e');
     }
+  }
+
+  // ===================================================== Hub Delete Message =====================================================
+  Future<void> deleteMessage(String messageId) async {
+    await chatHubService.hubConnection.invoke(
+      'DeleteMessage',
+      args: [messageId],
+    );
+  }
+
+  // ===================================================== Hub Edit Message =====================================================
+  Future<void> editMessage(String messageId, String newText) async {
+    await chatHubService.hubConnection.invoke(
+      'EditMessage',
+      args: [messageId, newText],
+    );
   }
 
   @override
@@ -174,14 +209,15 @@ class _ChatDetailsScreenState extends State<ChatDetailsScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(widget.name, style: TextStyle(color: Colors.white)),
-                Text(
-                  isTyping
-                      ? "typing..."
-                      : onlineUsers.contains(widget.toUserId)
-                      ? "online"
-                      : "",
-                  style: TextStyle(color: Colors.white70, fontSize: 14),
-                ),
+                if (isTyping || onlineUsers.contains(widget.toUserId))
+                  Text(
+                    isTyping
+                        ? "typing..."
+                        : onlineUsers.contains(widget.toUserId)
+                        ? "online"
+                        : "",
+                    style: TextStyle(color: Colors.white70, fontSize: 14),
+                  ),
               ],
             ),
           ],
@@ -236,7 +272,7 @@ class _ChatDetailsScreenState extends State<ChatDetailsScreen> {
                     actions: [
                       TextButton(
                         onPressed: () {
-                          // deleteMessage(msg.id!);
+                          deleteMessage(msg.id!);
                           Navigator.pop(context);
                         },
                         child: Text("Delete"),
@@ -255,10 +291,10 @@ class _ChatDetailsScreenState extends State<ChatDetailsScreen> {
                                 actions: [
                                   TextButton(
                                     onPressed: () {
-                                      // editMessage(
-                                      //   msg.id!,
-                                      //   _editController.text,
-                                      // );
+                                      editMessage(
+                                        msg.id!,
+                                        _editController.text,
+                                      );
                                       Navigator.pop(context);
                                     },
                                     child: Text("Save"),
@@ -308,7 +344,7 @@ class _ChatDetailsScreenState extends State<ChatDetailsScreen> {
                       ),
                       SizedBox(height: 4),
                       Text(
-                        "${DateFormat('h:mm a').format(DateTime.parse(msg.sentAt ?? ""))}",
+                        "${DateFormat('h:mm a').format(DateTime.parse(msg.sentAt ?? "").add(Duration(hours: 5, minutes: 30)))}",
                         style: TextStyle(
                           fontSize: 11,
                           color: isCurrentUser

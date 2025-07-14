@@ -2,7 +2,7 @@ import 'dart:convert';
 import 'dart:developer';
 import 'package:chat_app/app/core/constants/app_api.dart';
 import 'package:chat_app/app/core/constants/app_variable.dart';
-import 'package:chat_app/app/core/utils/api_services.dart';
+import 'package:chat_app/app/core/services/api_services.dart';
 import 'package:chat_app/app/modules/auth/models/get_user_response_model.dart';
 import 'package:chat_app/app/modules/auth/models/signin_response_model.dart';
 import 'package:chat_app/app/core/preferences/shared_data.dart';
@@ -11,6 +11,7 @@ import 'package:chat_app/app/modules/super_admin/views/super_admin_home_screen.d
 import 'package:chat_app/app/modules/user/services/signalR_services.dart';
 import 'package:chat_app/app/modules/user/views/chat_screen.dart';
 import 'package:chat_app/app/widgets/common_snackbar.dart';
+import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/material.dart';
 
 class AuthProvider extends ChangeNotifier {
@@ -36,6 +37,7 @@ class AuthProvider extends ChangeNotifier {
     required BuildContext context,
     required String email,
     required String password,
+    required String fcmToken,
   }) async {
     _setLoading(true);
 
@@ -45,20 +47,25 @@ class AuthProvider extends ChangeNotifier {
         endpoint: ApiConst.signIn,
         isToken: false,
         isPost: true,
-        Object: SignInRequestModel(userName: email, password: password),
+        Object: SignInRequestModel(
+          userName: email,
+          password: password,
+          deviceToken: fcmToken,
+          deviceType: 1,
+        ),
       );
 
       if (response != null) {
         final decoded = json.decode(response.body);
         _signinResponse = SignInResponseModel.fromJson(decoded);
 
-        if (_signinResponse?.token?.status == 200 &&
-            _signinResponse?.token?.isSuccess == true) {
-          if (_signinResponse!.token!.data!.isNotEmpty) {
-            TokenStorage.saveToken(_signinResponse!.token!.data!);
+        if (_signinResponse?.status == 200 &&
+            _signinResponse?.isSuccess == true) {
+          if (_signinResponse!.data!.isNotEmpty) {
+            TokenStorage.saveToken(_signinResponse!.data!);
             userToken = await TokenStorage.getToken();
 
-            getAuth(context: context, token: _signinResponse!.token!.data!);
+            getAuth(context: context, token: _signinResponse!.data!);
             chatHubService.connect();
             startConnection();
           }
@@ -71,7 +78,7 @@ class AuthProvider extends ChangeNotifier {
         } else {
           showSnackBar(
             context: context,
-            message: _signinResponse?.token?.message ?? "",
+            message: _signinResponse?.message ?? "",
           );
         }
         _setLoading(false);
@@ -119,6 +126,7 @@ class AuthProvider extends ChangeNotifier {
               (route) => false,
             );
           } else if (role == "Admin") {
+            await FirebaseMessaging.instance.requestPermission();
             Navigator.pushAndRemoveUntil(
               context,
               MaterialPageRoute(builder: (context) => AgentHomeScreen()),
@@ -141,7 +149,11 @@ class AuthProvider extends ChangeNotifier {
   }
 
   Future<void> startConnection() async {
-    await chatHubService.hubConnection.start();
-    log("✅ SignalR Connect");
+    try {
+      await chatHubService.hubConnection.start();
+      log("✅ SignalR Connect");
+    } catch (e) {
+      log("❌ SignalR not connect ${e.toString()}");
+    }
   }
 }

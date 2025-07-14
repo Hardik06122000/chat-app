@@ -1,10 +1,14 @@
+import 'dart:developer';
+
 import 'package:chat_app/app/core/constants/app_color.dart';
 import 'package:chat_app/app/core/constants/app_string.dart';
+import 'package:chat_app/app/core/services/device_info_services.dart';
 import 'package:chat_app/app/core/utils/utilsz.dart';
 import 'package:chat_app/app/modules/auth/provider/auth_provider.dart';
 import 'package:chat_app/app/data/responsive_page.dart';
 import 'package:chat_app/app/modules/game/views/tic_tac_toy_screen.dart';
 import 'package:chat_app/app/widgets/common_button.dart';
+import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -27,6 +31,7 @@ class _SignInScreenState extends State<SignInScreen> {
   @override
   void initState() {
     _loadCredentials();
+    fetchDeviceInfo();
     super.initState();
   }
 
@@ -64,8 +69,15 @@ class _SignInScreenState extends State<SignInScreen> {
     }
   }
 
-  void _onSignIn() {
+  void fetchDeviceInfo() async {
+    final deviceData = await getDeviceDetails();
+    log("Device Info: $deviceData");
+  }
+
+  void _onSignIn() async {
     if (_formKey.currentState!.validate()) {
+      final fcmToken = await FirebaseMessaging.instance.getToken();
+      log("FCM Token :- ${fcmToken}");
       FocusScope.of(context).unfocus();
       _saveCredentials();
       if (passwordController.text == "111111") {
@@ -78,6 +90,7 @@ class _SignInScreenState extends State<SignInScreen> {
           context: context,
           email: usernameController.text,
           password: passwordController.text,
+          fcmToken: fcmToken.toString(),
         );
       }
     }
@@ -117,12 +130,6 @@ class _SignInScreenState extends State<SignInScreen> {
               children: [
                 _spacer(isMobile ? 35 : 40),
                 _buildGreetingText(),
-                _spacer(isMobile ? 20 : 40),
-                Text(
-                  AppConst.SignInDesc,
-                  textAlign: TextAlign.center,
-                  style: TextStyle(color: AppColor.grey5),
-                ),
                 _spacer(30),
                 // Username Filed
                 _buildTextField(

@@ -1,5 +1,5 @@
 import 'package:chat_app/app/core/constants/app_variable.dart';
-import 'package:chat_app/app/core/utils/api_services.dart';
+import 'package:chat_app/app/core/services/api_services.dart';
 import 'package:signalr_netcore/signalr_client.dart';
 
 class ChatHubService {

@@ -1,9 +1,11 @@
 import 'package:chat_app/app/core/constants/app_color.dart';
 import 'package:chat_app/app/core/constants/app_variable.dart';
+import 'package:chat_app/app/core/services/firebase_services.dart';
 import 'package:chat_app/app/modules/admin/provider/admin_provider.dart';
 import 'package:chat_app/app/modules/admin/views/create_user_screen.dart';
 import 'package:chat_app/app/modules/user/views/user_profile_screen.dart';
 import 'package:chat_app/app/widgets/common_button.dart';
+import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -15,14 +17,6 @@ class AgentHomeScreen extends StatefulWidget {
 }
 
 class _AgentHomeScreenState extends State<AgentHomeScreen> {
-  List imageList = [
-    "assets/Avatar1.png",
-    "assets/Avatar2.png",
-    "assets/Avatar3.png",
-    "assets/Avatar4.png",
-    "assets/Avatar2.png",
-  ];
-
   @override
   void initState() {
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -32,7 +26,45 @@ class _AgentHomeScreenState extends State<AgentHomeScreen> {
       ).fetchUser(context: context, userID: userId!);
     });
     context.read<AdminProvider>().setLoadingAfterBuild(true);
+
+    // 1. Foreground message
+    FirebaseMessaging.onMessage.listen((message) {
+      showNotificationDialog(context, message).then((value) {
+        Provider.of<AdminProvider>(
+          context,
+          listen: false,
+        ).fetchUser(context: context, userID: userId!);
+      });
+    });
+
+    // 2. App in background & user taps notification
+    FirebaseMessaging.onMessageOpenedApp.listen((message) {
+      showNotificationDialog(context, message).then((value) {
+        Provider.of<AdminProvider>(
+          context,
+          listen: false,
+        ).fetchUser(context: context, userID: userId!);
+      });
+    });
+
+    // 3. App was terminated and opened via notification
+    checkInitialMessage();
     super.initState();
+  }
+
+  Future<void> checkInitialMessage() async {
+    RemoteMessage? initialMessage = await FirebaseMessaging.instance
+        .getInitialMessage();
+    if (initialMessage?.notification != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        showNotificationDialog(context, initialMessage!).then((value) {
+          Provider.of<AdminProvider>(
+            context,
+            listen: false,
+          ).fetchUser(context: context, userID: userId!);
+        });
+      });
+    }
   }
 
   @override
@@ -111,14 +143,49 @@ class _AgentHomeScreenState extends State<AgentHomeScreen> {
                         child: IconButton(
                           icon: const Icon(Icons.delete, color: AppColor.white),
                           onPressed: () {
-                            provider
-                                .removeUser(context: context, userID: user.id)
-                                .then((value) {
-                                  provider.fetchUser(
-                                    context: context,
-                                    userID: userId!,
-                                  );
-                                });
+                            showDialog(
+                              context: context,
+                              builder: (context) {
+                                return AlertDialog(
+                                  title: Text("Delete ${user.userName}"),
+                                  content: Text(
+                                    "Are you sure delete this user?",
+                                  ),
+                                  actions: [
+                                    TextButton(
+                                      onPressed: () {
+                                        Navigator.pop(context);
+                                      },
+                                      child: Text("No"),
+                                    ),
+                                    OutlinedButton(
+                                      style: ButtonStyle(
+                                        backgroundColor: WidgetStatePropertyAll(
+                                          AppColor.primaryColor,
+                                        ),
+                                      ),
+                                      onPressed: () {
+                                        provider
+                                            .removeUser(
+                                              context: context,
+                                              userID: user.id,
+                                            )
+                                            .then((value) {
+                                              provider.fetchUser(
+                                                context: context,
+                                                userID: userId!,
+                                              );
+                                            });
+                                      },
+                                      child: Text(
+                                        "Yes",
+                                        style: TextStyle(color: AppColor.white),
+                                      ),
+                                    ),
+                                  ],
+                                );
+                              },
+                            );
                             FocusManager.instance.primaryFocus?.unfocus();
                           },
                         ),

@@ -9,12 +9,14 @@ import 'package:chat_app/app/modules/super_admin/provider/super_admin_provider.d
 import 'package:chat_app/app/modules/user/provider/chat_history_provider.dart';
 import 'package:chat_app/app/modules/user/provider/chat_provider.dart';
 import 'package:chat_app/app/modules/user/provider/user_provider.dart';
+import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 void main() async {
   HttpOverrides.global = MyHttpOverrides();
   WidgetsFlutterBinding.ensureInitialized();
+  await Firebase.initializeApp();
   TokenStorage.deleteToken();
   TokenStorage.deleteRole();
   TokenStorage.deleteId();

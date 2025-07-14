@@ -2,7 +2,7 @@ import 'package:chat_app/app/core/constants/app_color.dart';
 import 'package:chat_app/app/core/constants/app_image.dart';
 import 'package:chat_app/app/core/utils/utilsz.dart';
 import 'package:chat_app/app/data/responsive_page.dart';
-import 'package:chat_app/app/modules/auth/views/signin_screen.dart';
+import 'package:chat_app/app/modules/splash/welcome_screen.dart';
 import 'package:flutter/material.dart';
 
 class SplashScreen extends StatefulWidget {
@@ -24,7 +24,7 @@ class _SplashScreenState extends State<SplashScreen> {
 
     Navigator.pushReplacement(
       context,
-      MaterialPageRoute(builder: (_) => SignInScreen()),
+      MaterialPageRoute(builder: (_) => WelcomeScreen()),
     );
   }
 

@@ -2,26 +2,22 @@ class GetChatHistoryResponseModel {
   int? status;
   bool? isSuccess;
   String? message;
-  List<ChatHistoryList>? chatHistoryList;
+  ChatHistoryData? chatHistory;
 
   GetChatHistoryResponseModel({
     this.status,
     this.isSuccess,
     this.message,
-    this.chatHistoryList,
+    this.chatHistory,
   });
 
   GetChatHistoryResponseModel.fromJson(Map<String, dynamic> json) {
     status = json['status'];
     isSuccess = json['isSuccess'];
     message = json['message'];
-
-    if (json['data'] != null) {
-      chatHistoryList = <ChatHistoryList>[];
-      json['data'].forEach((v) {
-        chatHistoryList!.add(new ChatHistoryList.fromJson(v));
-      });
-    }
+    chatHistory = json['data'] != null
+        ? new ChatHistoryData.fromJson(json['data'])
+        : null;
   }
 
   Map<String, dynamic> toJson() {
@@ -29,15 +25,40 @@ class GetChatHistoryResponseModel {
     data['status'] = this.status;
     data['isSuccess'] = this.isSuccess;
     data['message'] = this.message;
-
-    if (this.chatHistoryList != null) {
-      data['data'] = this.chatHistoryList!.map((v) => v.toJson()).toList();
+    if (this.chatHistory != null) {
+      data['data'] = this.chatHistory!.toJson();
     }
     return data;
   }
 }
 
-class ChatHistoryList {
+class ChatHistoryData {
+  int? totalCount;
+  List<Messages>? messages;
+
+  ChatHistoryData({this.totalCount, this.messages});
+
+  ChatHistoryData.fromJson(Map<String, dynamic> json) {
+    totalCount = json['totalCount'];
+    if (json['messages'] != null) {
+      messages = <Messages>[];
+      json['messages'].forEach((v) {
+        messages!.add(new Messages.fromJson(v));
+      });
+    }
+  }
+
+  Map<String, dynamic> toJson() {
+    final Map<String, dynamic> data = new Map<String, dynamic>();
+    data['totalCount'] = this.totalCount;
+    if (this.messages != null) {
+      data['messages'] = this.messages!.map((v) => v.toJson()).toList();
+    }
+    return data;
+  }
+}
+
+class Messages {
   String? id;
   String? fromUserId;
   String? toUserId;
@@ -45,7 +66,7 @@ class ChatHistoryList {
   String? sentAt;
   bool? isDeleted;
 
-  ChatHistoryList({
+  Messages({
     this.id,
     this.fromUserId,
     this.toUserId,
@@ -54,7 +75,7 @@ class ChatHistoryList {
     this.isDeleted,
   });
 
-  ChatHistoryList.fromJson(Map<String, dynamic> json) {
+  Messages.fromJson(Map<String, dynamic> json) {
     id = json['id'];
     fromUserId = json['fromUserId'];
     toUserId = json['toUserId'];

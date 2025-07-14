@@ -1,7 +1,7 @@
 import 'dart:convert';
 
 import 'package:chat_app/app/core/constants/app_api.dart';
-import 'package:chat_app/app/core/utils/api_services.dart';
+import 'package:chat_app/app/core/services/api_services.dart';
 import 'package:chat_app/app/modules/user/models/get_chat_summary_response_model.dart';
 import 'package:chat_app/app/widgets/common_snackbar.dart';
 import 'package:flutter/material.dart';

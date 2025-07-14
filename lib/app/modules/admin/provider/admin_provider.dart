@@ -1,7 +1,7 @@
 import 'dart:convert';
 import 'package:chat_app/app/core/constants/app_api.dart';
 import 'package:chat_app/app/core/constants/app_variable.dart';
-import 'package:chat_app/app/core/utils/api_services.dart';
+import 'package:chat_app/app/core/services/api_services.dart';
 import 'package:chat_app/app/modules/admin/models/create_user_response_model.dart';
 import 'package:chat_app/app/modules/admin/models/get_user_response_model.dart';
 import 'package:chat_app/app/modules/admin/models/remove_user_response_model.dart';
@@ -11,11 +11,13 @@ import 'package:provider/provider.dart';
 
 class AdminProvider extends ChangeNotifier {
   List<GetUserList> _getUserList = [];
-
   List<GetUserList> get getUserList => _getUserList;
-  bool get isLoading => _isLoading;
 
   bool _isLoading = false;
+  bool get isLoading => _isLoading;
+
+  bool _isAddEditLoading = false;
+  bool get isAddEditLoading => _isAddEditLoading;
 
   void setLoadingAfterBuild(bool value) {
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -28,6 +30,11 @@ class AdminProvider extends ChangeNotifier {
     notifyListeners();
   }
 
+  void _setAddEditLoading(bool value) {
+    _isLoading = value;
+    notifyListeners();
+  }
+
   Future<void> createUser({
     required BuildContext context,
     required String username,
@@ -35,7 +42,7 @@ class AdminProvider extends ChangeNotifier {
     required String lastname,
     required String password,
   }) async {
-    _setLoading(true);
+    _setAddEditLoading(true);
 
     try {
       final response = await apiCall(
@@ -82,7 +89,7 @@ class AdminProvider extends ChangeNotifier {
     } catch (e) {
       debugPrint("❌ Failed to Create User: $e");
     } finally {
-      _setLoading(false);
+      _setAddEditLoading(false);
     }
   }
 
@@ -134,7 +141,7 @@ class AdminProvider extends ChangeNotifier {
     required String lastname,
     required String password,
   }) async {
-    _setLoading(true);
+    _setAddEditLoading(true);
 
     try {
       final response = await apiCall(
@@ -180,7 +187,7 @@ class AdminProvider extends ChangeNotifier {
     } catch (e) {
       debugPrint("❌ Failed to Update User: $e");
     } finally {
-      _setLoading(false);
+      _setAddEditLoading(false);
     }
   }
 

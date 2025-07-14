@@ -1,17 +1,22 @@
 import 'dart:convert';
 import 'package:chat_app/app/core/constants/app_api.dart';
-import 'package:chat_app/app/core/utils/api_services.dart';
+import 'package:chat_app/app/core/constants/app_variable.dart';
+import 'package:chat_app/app/core/services/api_services.dart';
 import 'package:chat_app/app/modules/admin/models/create_user_response_model.dart';
-import 'package:chat_app/app/modules/admin/models/get_user_response_model.dart';
 import 'package:chat_app/app/modules/admin/models/remove_user_response_model.dart';
+import 'package:chat_app/app/modules/super_admin/models/get_admin_user_chat_tree_model.dart';
 import 'package:chat_app/app/widgets/common_snackbar.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 class SuperAdminProvider extends ChangeNotifier {
-  List<GetUserList> _getAdminList = [];
+  List<AdminUserChatTreeData> _getAdminList = [];
 
-  List<GetUserList> get getAdminList => _getAdminList;
+  List<AdminUserChatTreeData> get getAdminList => _getAdminList;
+
+  // List<GetUserList> _getAdminList = [];
+
+  // List<GetUserList> get getAdminList => _getAdminList;
   bool get isLoading => _isLoading;
 
   bool _isLoading = false;
@@ -77,15 +82,57 @@ class SuperAdminProvider extends ChangeNotifier {
         }
 
         notifyListeners();
+        _setLoading(false);
       }
     } catch (e) {
       debugPrint("❌ Failed to Create User: $e");
+      _setLoading(false);
     } finally {
       _setLoading(false);
     }
   }
 
   Future<void> fetchAdmin({required BuildContext context}) async {
+    _setLoading(true);
+
+    try {
+      final response = await apiCall(
+        context: context,
+        endpoint: ApiConst.getAdmin,
+        queryParameter: "superAdminId=${userId}",
+        isGet: true,
+      );
+
+      if (response != null) {
+        final decoded = json.decode(response.body);
+        GetAdminUserChatTreeModel getAdminResponse =
+            GetAdminUserChatTreeModel.fromJson(decoded);
+        final List<dynamic> data = decoded['data'] ?? [];
+
+        if (getAdminResponse.status == 200 && getAdminResponse.isSuccess!) {
+          if (getAdminResponse.adminUserChatTreeData != null) {
+            // _getAdminList = data.map((e) => GetUserList.fromJson(e)).toList();
+            _getAdminList = data
+                .map((e) => AdminUserChatTreeData.fromJson(e))
+                .toList();
+          }
+        } else {
+          showSnackBar(
+            context: context,
+            message: getAdminResponse.message ?? "",
+          );
+        }
+
+        notifyListeners();
+      }
+    } catch (e) {
+      debugPrint("❌ Error parsing admin data: $e");
+    } finally {
+      _setLoading(false);
+    }
+  }
+
+  /*Future<void> fetchAdmin({required BuildContext context}) async {
     _setLoading(true);
 
     try {
@@ -120,7 +167,7 @@ class SuperAdminProvider extends ChangeNotifier {
     } finally {
       _setLoading(false);
     }
-  }
+  }*/
 
   Future<void> updateAdmin({
     required BuildContext context,
