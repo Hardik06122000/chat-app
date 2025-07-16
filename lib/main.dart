@@ -1,3 +1,4 @@
+import 'dart:developer';
 import 'dart:io';
 
 import 'package:chat_app/app/core/constants/app_variable.dart';
@@ -11,6 +12,7 @@ import 'package:chat_app/app/modules/user/provider/chat_provider.dart';
 import 'package:chat_app/app/modules/user/provider/user_provider.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
+import 'package:permission_handler/permission_handler.dart';
 import 'package:provider/provider.dart';
 
 void main() async {
@@ -20,6 +22,10 @@ void main() async {
   TokenStorage.deleteToken();
   TokenStorage.deleteRole();
   TokenStorage.deleteId();
+  if (!await _requestPermissions()) {
+    log("Camera or Mic permission denied.");
+    return;
+  }
   runApp(
     MultiProvider(
       providers: [
@@ -37,6 +43,12 @@ void main() async {
       child: MyApp(),
     ),
   );
+}
+
+Future<bool> _requestPermissions() async {
+  final cameraStatus = await Permission.camera.request();
+  final micStatus = await Permission.microphone.request();
+  return cameraStatus.isGranted && micStatus.isGranted;
 }
 
 class MyApp extends StatelessWidget {

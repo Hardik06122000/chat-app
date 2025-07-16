@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:developer';
 
 import 'package:chat_app/app/core/constants/app_color.dart';
@@ -6,8 +7,10 @@ import 'package:chat_app/app/core/constants/app_variable.dart';
 import 'package:chat_app/app/modules/user/models/get_chat_history_response_model.dart';
 import 'package:chat_app/app/modules/user/provider/chat_history_provider.dart';
 import 'package:chat_app/app/modules/user/services/signalR_services.dart';
+import 'package:chat_app/app/modules/user/views/voice_call_screen.dart';
 import 'package:chat_app/app/widgets/whatsapp_textfiled.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_webrtc/flutter_webrtc.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 import 'package:signalr_netcore/signalr_client.dart';
@@ -29,17 +32,26 @@ class ChatDetailsScreen extends StatefulWidget {
 }
 
 class _ChatDetailsScreenState extends State<ChatDetailsScreen> {
+  RTCPeerConnection? _peerConnection;
+  MediaStream? _localStream;
+  RTCVideoRenderer _remoteRenderer = RTCVideoRenderer();
+  RTCVideoRenderer _localRenderer = RTCVideoRenderer();
+
   final TextEditingController _messageController = TextEditingController();
   final ScrollController _scrollController = ScrollController();
   ChatHubService chatHubService = ChatHubService();
 
   bool isTyping = false;
+  bool _isCallEnded = false;
   Timer? _typingTimer;
+
+  String? _pendingOffer;
 
   final Set<String> onlineUsers = {};
 
   @override
   void initState() {
+    _initRenderers();
     // ===================================================== Chat Hsistory API Call =====================================================
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (widget.toUserId.isNotEmpty) {
@@ -132,7 +144,97 @@ class _ChatDetailsScreenState extends State<ChatDetailsScreen> {
       }
     });
 
+    // ===================================================== Hub Call =====================================================
+    chatHubService.hubConnection.on('IncomingCall', (args) {
+      final fromUserId = args?[0];
+      log("📞 IncomingCall args: $fromUserId");
+      if (fromUserId == widget.toUserId) {
+        _showIncomingCallDialog();
+      }
+      // Navigator.push(
+      //   navigatorKey.currentContext!,
+      //   MaterialPageRoute(
+      //     builder: (_) => VoiceCallScreen(
+      //       userName: widget.name,
+      //       userImage: "",
+      //       localStream: _localStream,
+      //       initialState: CallState.incoming,
+      //       onEndCall: _endCall,
+      //       onAnswerCall: () async {
+      //         // Trigger Offer/Answer logic
+      //       },
+      //     ),
+      //   ),
+      // );
+    });
+
+    chatHubService.hubConnection.on('ReceiveOffer', (args) async {
+      // final fromUserId = args?[0];
+      final offerStr = args?[1];
+      _pendingOffer = args?[1].toString();
+      log("📞 ReceiveOffer args: $offerStr");
+
+      await _createPeerConnection();
+      _localStream = await navigator.mediaDevices.getUserMedia({
+        'audio': true,
+        'video': false,
+      });
+      _localStream!.getTracks().forEach((track) {
+        _peerConnection?.addTrack(track, _localStream!);
+      });
+
+      final offer = RTCSessionDescription(
+        jsonDecode(offerStr.toString())['sdp'],
+        jsonDecode(offerStr.toString())['type'],
+      );
+      await _peerConnection?.setRemoteDescription(offer);
+
+      final answer = await _peerConnection?.createAnswer();
+      await _peerConnection?.setLocalDescription(answer!);
+
+      await chatHubService.hubConnection.invoke(
+        'SendAnswer',
+        args: [widget.toUserId, jsonEncode(answer?.toMap())],
+      );
+      log("📞 SendAnswer: ${widget.toUserId}");
+    });
+
+    chatHubService.hubConnection.on('ReceiveAnswer', (args) async {
+      final answerStr = args?[1];
+      log("📞 ReceiveAnswer args: $answerStr");
+      final answer = RTCSessionDescription(
+        jsonDecode(answerStr.toString())['sdp'],
+        jsonDecode(answerStr.toString())['type'],
+      );
+      await _peerConnection?.setRemoteDescription(answer);
+    });
+
+    chatHubService.hubConnection.on('ReceiveIceCandidate', (args) async {
+      final candidateStr = args?[1];
+      log("📞 ReceiveIceCandidate args: $candidateStr");
+      final candidate = RTCIceCandidate(
+        jsonDecode(candidateStr.toString())['candidate'],
+        jsonDecode(candidateStr.toString())['sdpMid'],
+        jsonDecode(candidateStr.toString())['sdpMLineIndex'],
+      );
+      await _peerConnection?.addCandidate(candidate);
+    });
+
+    chatHubService.hubConnection.on('CallEnded', (args) {
+      _endCall();
+      log("📞 Call Ended");
+    });
+
     super.initState();
+  }
+
+  @override
+  void dispose() {
+    _remoteRenderer.dispose();
+    _localRenderer.dispose();
+    _localStream?.dispose();
+    _peerConnection?.dispose();
+    super.dispose();
   }
 
   // ===================================================== Hub Send Message =====================================================
@@ -188,6 +290,98 @@ class _ChatDetailsScreenState extends State<ChatDetailsScreen> {
     );
   }
 
+  // ===================================================== Hub Call =====================================================
+  Future<void> _initRenderers() async {
+    await _remoteRenderer.initialize();
+    await _localRenderer.initialize();
+  }
+
+  Future<void> _startCall() async {
+    await _createPeerConnection();
+    _localStream = await navigator.mediaDevices.getUserMedia({
+      'audio': true,
+      'video': false,
+    });
+
+    _localStream!.getTracks().forEach((track) {
+      _peerConnection?.addTrack(track, _localStream!);
+    });
+
+    final offer = await _peerConnection?.createOffer();
+    await _peerConnection?.setLocalDescription(offer!);
+
+    await chatHubService.hubConnection.invoke(
+      'StartCall',
+      args: [widget.toUserId],
+    );
+    log("📞 Start Call");
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => VoiceCallScreen(
+          userName: widget.name,
+          userImage: widget.image ?? '',
+          initialState: CallState.calling,
+          localStream: _localStream,
+          onEndCall: _endCall,
+          onAnswerCall: () {
+            CallState.connected;
+          },
+        ),
+      ),
+    );
+
+    await chatHubService.hubConnection.invoke(
+      'SendOffer',
+      args: [widget.toUserId, jsonEncode(offer?.toMap())],
+    );
+  }
+
+  Future<void> _createPeerConnection() async {
+    final config = {
+      'iceServers': [
+        {'urls': 'stun:stun.l.google.com:19302'},
+      ],
+    };
+    _peerConnection = await createPeerConnection(config);
+
+    _peerConnection?.onIceCandidate = (candidate) {
+      chatHubService.hubConnection.invoke(
+        'SendIceCandidate',
+        args: [widget.toUserId, jsonEncode(candidate.toMap())],
+      );
+    };
+
+    _peerConnection?.onTrack = (event) {
+      if (event.track.kind == 'video') {
+        _remoteRenderer.srcObject = event.streams.first;
+      }
+    };
+  }
+
+  Future<void> _endCall({bool sendSignal = true}) async {
+    if (_isCallEnded) return;
+    _isCallEnded = true;
+
+    if (sendSignal) {
+      await chatHubService.hubConnection.invoke(
+        'EndCall',
+        args: [widget.toUserId],
+      );
+    }
+
+    try {
+      await _peerConnection?.close();
+      _peerConnection?.dispose();
+    } catch (_) {}
+
+    _remoteRenderer.srcObject = null;
+    _localStream?.dispose();
+    _localStream = null;
+
+    if (mounted) Navigator.pop(context);
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -222,6 +416,14 @@ class _ChatDetailsScreenState extends State<ChatDetailsScreen> {
             ),
           ],
         ),
+        actions: [
+          IconButton(
+            icon: Icon(Icons.call, color: Colors.white),
+            onPressed: () {
+              _startCall();
+            },
+          ),
+        ],
       ),
       body: Column(
         children: [
@@ -360,6 +562,76 @@ class _ChatDetailsScreenState extends State<ChatDetailsScreen> {
           },
         );
       },
+    );
+  }
+
+  void _showIncomingCallDialog() {
+    showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (_) => AlertDialog(
+        title: Text("Incoming Call"),
+        actions: [
+          TextButton(
+            onPressed: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (_) => VoiceCallScreen(
+                    userName: widget.name,
+                    userImage: "",
+                    localStream: _localStream,
+                    initialState: CallState.connected,
+                    onEndCall: _endCall,
+                    onAnswerCall: () async {
+                      // Trigger Offer/Answer logic
+                      if (_pendingOffer == null) return;
+
+                      await _createPeerConnection();
+                      _localStream = await navigator.mediaDevices.getUserMedia({
+                        'audio': true,
+                        'video': false,
+                      });
+
+                      _localStream!.getTracks().forEach((track) {
+                        _peerConnection?.addTrack(track, _localStream!);
+                      });
+
+                      final offerMap = jsonDecode(_pendingOffer!);
+                      final offer = RTCSessionDescription(
+                        offerMap['sdp'],
+                        offerMap['type'],
+                      );
+                      await _peerConnection?.setRemoteDescription(offer);
+
+                      final answer = await _peerConnection?.createAnswer();
+                      await _peerConnection?.setLocalDescription(answer!);
+
+                      await chatHubService.hubConnection.invoke(
+                        'SendAnswer',
+                        args: [widget.toUserId, jsonEncode(answer?.toMap())],
+                      );
+
+                      log("📞 Answer sent after accept");
+                    },
+                  ),
+                ),
+              );
+            },
+            child: Text("Accept"),
+          ),
+          TextButton(
+            onPressed: () {
+              Navigator.pop(context);
+              chatHubService.hubConnection.invoke(
+                'EndCall',
+                args: [widget.toUserId],
+              );
+            },
+            child: Text("Reject"),
+          ),
+        ],
+      ),
     );
   }
 }
