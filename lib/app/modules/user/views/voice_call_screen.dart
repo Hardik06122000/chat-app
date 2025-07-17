@@ -86,11 +86,6 @@ class _VoiceCallScreenState extends State<VoiceCallScreen> {
     await Helper.setSpeakerphoneOn(isSpeakerOn);
   }
 
-  // void _endCall() {
-  //   widget.onEndCall();
-  //   Navigator.pop(context);
-  // }
-
   void _answerCall() {
     setState(() {
       _callState = CallState.connected;
@@ -108,9 +103,9 @@ class _VoiceCallScreenState extends State<VoiceCallScreen> {
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Spacer(),
+              SizedBox(height: 100),
               CircleAvatar(
-                radius: 60,
+                radius: 70,
                 backgroundImage: widget.userImage.isNotEmpty
                     ? AssetImage(widget.userImage) as ImageProvider
                     : null,
@@ -146,11 +141,19 @@ class _VoiceCallScreenState extends State<VoiceCallScreen> {
                       label: isMuted ? "Unmute" : "Mute",
                       onPressed: _toggleMute,
                     ),
-                    _callButton(
-                      icon: Icons.call_end,
-                      label: "End",
-                      color: Colors.red,
-                      onPressed: widget.onEndCall,
+                    Column(
+                      children: [
+                        CircleAvatar(
+                          radius: 30,
+                          backgroundColor: Colors.red,
+                          child: IconButton(
+                            icon: Icon(Icons.call_end, color: Colors.white),
+                            onPressed: widget.onEndCall,
+                          ),
+                        ),
+                        SizedBox(height: 8),
+                        Text("End", style: TextStyle(color: Colors.white70)),
+                      ],
                     ),
                     _callButton(
                       icon: Icons.volume_up,
@@ -270,7 +273,7 @@ class _VoiceCallScreenState extends State<VoiceCallScreen> {
     required IconData icon,
     required String label,
     required VoidCallback onPressed,
-    Color color = Colors.white,
+    Color? color,
   }) {
     return Column(
       children: [
@@ -278,7 +281,7 @@ class _VoiceCallScreenState extends State<VoiceCallScreen> {
           radius: 30,
           backgroundColor: color,
           child: IconButton(
-            icon: Icon(icon, color: Colors.white),
+            icon: Icon(icon, color: AppColor.primaryColor),
             onPressed: onPressed,
           ),
         ),

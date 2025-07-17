@@ -149,54 +149,142 @@ class _ChatDetailsScreenState extends State<ChatDetailsScreen> {
       final fromUserId = args?[0];
       log("📞 IncomingCall args: $fromUserId");
       if (fromUserId == widget.toUserId) {
-        _showIncomingCallDialog();
+        Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (_) => VoiceCallScreen(
+              userName: widget.name,
+              userImage: "", // You might want to pass the actual caller's image
+              localStream: _localStream,
+              initialState:
+                  CallState.incoming, // Initial state for the receiver
+              onEndCall: _endCall, // This will handle rejection and ending
+              onAnswerCall: () async {
+                if (_pendingOffer == null)
+                  return; // Ensure an offer was received
+
+                await _createPeerConnection(); // Create PC if not already done
+                _localStream = await navigator.mediaDevices.getUserMedia({
+                  'audio': true,
+                  'video': false,
+                });
+                _localStream!.getTracks().forEach((track) {
+                  _peerConnection?.addTrack(track, _localStream!);
+                });
+
+                final offerMap = jsonDecode(_pendingOffer!);
+                final offer = RTCSessionDescription(
+                  offerMap['sdp'],
+                  offerMap['type'],
+                );
+                await _peerConnection?.setRemoteDescription(offer);
+
+                final answer = await _peerConnection?.createAnswer();
+                await _peerConnection?.setLocalDescription(answer!);
+
+                await chatHubService.hubConnection.invoke(
+                  'SendAnswer',
+                  args: [widget.toUserId, jsonEncode(answer?.toMap())],
+                );
+                log("📞 SendAnswer: ${widget.toUserId} after accept from UI");
+                _pendingOffer = null; // Clear pending offer
+              },
+            ),
+          ),
+        ).then((value) {
+          _initRenderers();
+          _createPeerConnection();
+        });
       }
-      // Navigator.push(
-      //   navigatorKey.currentContext!,
-      //   MaterialPageRoute(
-      //     builder: (_) => VoiceCallScreen(
-      //       userName: widget.name,
-      //       userImage: "",
-      //       localStream: _localStream,
-      //       initialState: CallState.incoming,
-      //       onEndCall: _endCall,
-      //       onAnswerCall: () async {
-      //         // Trigger Offer/Answer logic
-      //       },
-      //     ),
-      //   ),
-      // );
     });
 
+    // chatHubService.hubConnection.on('ReceiveOffer', (args) async {
+    //   final offerStr = args?[1];
+    //   _pendingOffer = args?[1].toString(); // Store the offer
+    //   log("📞 ReceiveOffer args: $offerStr");
+    // });
+
+    // In _ChatDetailsScreenState (Receiver's side)
     chatHubService.hubConnection.on('ReceiveOffer', (args) async {
-      // final fromUserId = args?[0];
+      final fromUserId = args?[0];
       final offerStr = args?[1];
-      _pendingOffer = args?[1].toString();
-      log("📞 ReceiveOffer args: $offerStr");
+      log("📞 ReceiveOffer args: $fromUserId, $offerStr");
 
-      await _createPeerConnection();
-      _localStream = await navigator.mediaDevices.getUserMedia({
-        'audio': true,
-        'video': false,
-      });
-      _localStream!.getTracks().forEach((track) {
-        _peerConnection?.addTrack(track, _localStream!);
-      });
+      if (_peerConnection == null) {
+        await _createPeerConnection();
+      }
 
-      final offer = RTCSessionDescription(
-        jsonDecode(offerStr.toString())['sdp'],
-        jsonDecode(offerStr.toString())['type'],
-      );
+      final offerMap = jsonDecode(offerStr.toString());
+      final offer = RTCSessionDescription(offerMap['sdp'], offerMap['type']);
+
       await _peerConnection?.setRemoteDescription(offer);
-
-      final answer = await _peerConnection?.createAnswer();
-      await _peerConnection?.setLocalDescription(answer!);
-
-      await chatHubService.hubConnection.invoke(
-        'SendAnswer',
-        args: [widget.toUserId, jsonEncode(answer?.toMap())],
+      log(
+        "📞 Remote Description set for incoming offer. Signaling State: ${_peerConnection?.signalingState}",
       );
-      log("📞 SendAnswer: ${widget.toUserId}");
+
+      // PUSH VOICE CALL SCREEN HERE FOR INCOMING CALL
+      Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (_) => VoiceCallScreen(
+            userName: widget.name, // Or the actual caller's name
+            userImage: "", // Or the actual caller's image
+            localStream:
+                null, // Initial call to VoiceCallScreen might have null localStream
+            // It will be set when accepted.
+            initialState: CallState.incoming,
+            onEndCall: _endCall,
+            onAnswerCall: () async {
+              // *** THIS IS THE CRITICAL SECTION FOR THE RECEIVER'S LOCAL STREAM ***
+
+              if (_localStream == null) {
+                _localStream = await navigator.mediaDevices.getUserMedia({
+                  'audio': true,
+                  'video': false,
+                });
+                _localStream!.getTracks().forEach((track) {
+                  _peerConnection?.addTrack(track, _localStream!);
+                });
+              }
+
+              final answer = await _peerConnection?.createAnswer();
+              await _peerConnection?.setLocalDescription(answer!);
+
+              await chatHubService.hubConnection.invoke(
+                'SendAnswer',
+                args: [widget.toUserId, jsonEncode(answer?.toMap())],
+              );
+              log("📞 SendAnswer: ${widget.toUserId} after accept from UI");
+
+              // After obtaining localStream and sending answer,
+              // update the VoiceCallScreen for the receiver to 'connected' state
+              // and pass the active _localStream.
+
+              // Pop the current 'Incoming Call' VoiceCallScreen
+              if (Navigator.of(context).canPop()) {
+                Navigator.of(context).pop();
+              }
+
+              // Push a new 'Connected' VoiceCallScreen with the active localStream
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (_) => VoiceCallScreen(
+                    userName: widget.name,
+                    userImage: "",
+                    localStream:
+                        _localStream, // PASS THE OBTAINED LOCAL STREAM HERE
+                    initialState: CallState.connected, // Set to connected
+                    onEndCall: _endCall,
+                    onAnswerCall:
+                        () {}, // Not relevant for receiver after accepting
+                  ),
+                ),
+              );
+            },
+          ),
+        ),
+      );
     });
 
     chatHubService.hubConnection.on('ReceiveAnswer', (args) async {
@@ -207,6 +295,27 @@ class _ChatDetailsScreenState extends State<ChatDetailsScreen> {
         jsonDecode(answerStr.toString())['type'],
       );
       await _peerConnection?.setRemoteDescription(answer);
+      if (Navigator.of(context).canPop()) {
+        Navigator.of(context).pop();
+      }
+      Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (_) => VoiceCallScreen(
+            userName: widget.name, // The person they are calling
+            userImage: widget.image ?? '',
+            localStream: _localStream,
+            initialState:
+                CallState.connected, // THIS IS THE KEY CHANGE FOR THE CALLER
+            onEndCall: _endCall,
+            onAnswerCall:
+                () {}, // Caller does not "answer" after receiving an answer.
+          ),
+        ),
+      ).then((value) {
+        _initRenderers();
+        _createPeerConnection();
+      });
     });
 
     chatHubService.hubConnection.on('ReceiveIceCandidate', (args) async {
@@ -315,21 +424,24 @@ class _ChatDetailsScreenState extends State<ChatDetailsScreen> {
       args: [widget.toUserId],
     );
     log("📞 Start Call");
+
+    // This is the crucial navigation for the calling side
     Navigator.push(
       context,
       MaterialPageRoute(
         builder: (_) => VoiceCallScreen(
           userName: widget.name,
           userImage: widget.image ?? '',
-          initialState: CallState.calling,
+          initialState: CallState.calling, // Initial state for the caller
           localStream: _localStream,
           onEndCall: _endCall,
-          onAnswerCall: () {
-            CallState.connected;
-          },
+          onAnswerCall: () {},
         ),
       ),
-    );
+    ).then((value) {
+      _initRenderers();
+      _createPeerConnection();
+    });
 
     await chatHubService.hubConnection.invoke(
       'SendOffer',
@@ -379,6 +491,7 @@ class _ChatDetailsScreenState extends State<ChatDetailsScreen> {
     _localStream?.dispose();
     _localStream = null;
 
+    if (mounted) Navigator.pop(context);
     if (mounted) Navigator.pop(context);
   }
 
@@ -565,7 +678,7 @@ class _ChatDetailsScreenState extends State<ChatDetailsScreen> {
     );
   }
 
-  void _showIncomingCallDialog() {
+  /* void _showIncomingCallDialog() {
     showDialog(
       context: context,
       barrierDismissible: false,
@@ -633,5 +746,5 @@ class _ChatDetailsScreenState extends State<ChatDetailsScreen> {
         ],
       ),
     );
-  }
+  }*/
 }
