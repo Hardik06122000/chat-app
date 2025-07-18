@@ -34,6 +34,19 @@ class ChatHistoryProvider extends ChangeNotifier {
     notifyListeners();
   }
 
+  void editLocalMessage(String messageId, String newMessage) {
+    final index = _getChatHistoryList.indexWhere((msg) => msg.id == messageId);
+    if (index != -1) {
+      _getChatHistoryList[index].message = newMessage;
+      notifyListeners();
+    }
+  }
+
+  void deleteLocalMessage(String messageId) {
+    _getChatHistoryList.removeWhere((msg) => msg.id == messageId);
+    notifyListeners();
+  }
+
   Future<void> fetchChatHistory({
     required BuildContext context,
     required String toUserId,
@@ -65,12 +78,18 @@ class ChatHistoryProvider extends ChangeNotifier {
         if (getChatHistoryResponse.status == 200 &&
             getChatHistoryResponse.isSuccess!) {
           final newMessages =
-              getChatHistoryResponse.chatHistory?.messages ?? [];
+              (getChatHistoryResponse.chatHistory?.messages ?? [])
+                  .where((m) => m.isDeleted == false)
+                  .toList();
 
           if (isLoadMore) {
-            _getChatHistoryList.addAll(newMessages);
+            _getChatHistoryList.addAll(
+              newMessages.where((m) => m.isDeleted == false),
+            );
           } else {
-            _getChatHistoryList = newMessages.toList();
+            _getChatHistoryList = newMessages
+                .where((m) => m.isDeleted == false)
+                .toList();
           }
 
           // Check if more data is available

@@ -4,6 +4,7 @@ import 'dart:developer';
 
 import 'package:chat_app/app/core/constants/app_color.dart';
 import 'package:chat_app/app/core/constants/app_variable.dart';
+import 'package:chat_app/app/core/constants/disappear_time.dart';
 import 'package:chat_app/app/modules/user/models/get_chat_history_response_model.dart';
 import 'package:chat_app/app/modules/user/provider/chat_history_provider.dart';
 import 'package:chat_app/app/modules/user/services/signalR_services.dart';
@@ -40,6 +41,7 @@ class _ChatDetailsScreenState extends State<ChatDetailsScreen> {
   final TextEditingController _messageController = TextEditingController();
   final ScrollController _scrollController = ScrollController();
   ChatHubService chatHubService = ChatHubService();
+  DisappearTime selectedDisappearTime = DisappearTime.none;
 
   bool isTyping = false;
   bool _isCallEnded = false;
@@ -218,25 +220,20 @@ class _ChatDetailsScreenState extends State<ChatDetailsScreen> {
       final offer = RTCSessionDescription(offerMap['sdp'], offerMap['type']);
 
       await _peerConnection?.setRemoteDescription(offer);
-      log(
-        "📞 Remote Description set for incoming offer. Signaling State: ${_peerConnection?.signalingState}",
-      );
+      log("📞 Remote Description set for incoming offer");
 
-      // PUSH VOICE CALL SCREEN HERE FOR INCOMING CALL
+      // Show Incoming Call screen
       Navigator.push(
         context,
         MaterialPageRoute(
           builder: (_) => VoiceCallScreen(
-            userName: widget.name, // Or the actual caller's name
-            userImage: "", // Or the actual caller's image
-            localStream:
-                null, // Initial call to VoiceCallScreen might have null localStream
-            // It will be set when accepted.
+            userName: widget.name,
+            userImage: "", // Optional
+            localStream: null,
             initialState: CallState.incoming,
             onEndCall: _endCall,
             onAnswerCall: () async {
-              // *** THIS IS THE CRITICAL SECTION FOR THE RECEIVER'S LOCAL STREAM ***
-
+              // Get mic permission + local stream
               if (_localStream == null) {
                 _localStream = await navigator.mediaDevices.getUserMedia({
                   'audio': true,
@@ -254,30 +251,19 @@ class _ChatDetailsScreenState extends State<ChatDetailsScreen> {
                 'SendAnswer',
                 args: [widget.toUserId, jsonEncode(answer?.toMap())],
               );
-              log("📞 SendAnswer: ${widget.toUserId} after accept from UI");
+              log("📞 SendAnswer to ${widget.toUserId}");
 
-              // After obtaining localStream and sending answer,
-              // update the VoiceCallScreen for the receiver to 'connected' state
-              // and pass the active _localStream.
-
-              // Pop the current 'Incoming Call' VoiceCallScreen
-              if (Navigator.of(context).canPop()) {
-                Navigator.of(context).pop();
-              }
-
-              // Push a new 'Connected' VoiceCallScreen with the active localStream
-              Navigator.push(
+              // ✅ Replace Incoming screen with Connected screen
+              Navigator.pushReplacement(
                 context,
                 MaterialPageRoute(
                   builder: (_) => VoiceCallScreen(
                     userName: widget.name,
                     userImage: "",
-                    localStream:
-                        _localStream, // PASS THE OBTAINED LOCAL STREAM HERE
-                    initialState: CallState.connected, // Set to connected
+                    localStream: _localStream,
+                    initialState: CallState.connected,
                     onEndCall: _endCall,
-                    onAnswerCall:
-                        () {}, // Not relevant for receiver after accepting
+                    onAnswerCall: () {},
                   ),
                 ),
               );
@@ -354,9 +340,13 @@ class _ChatDetailsScreenState extends State<ChatDetailsScreen> {
         await chatHubService.hubConnection.start();
       }
 
+      // final expireAt = selectedDisappearTime != DisappearTime.none
+      //     ? DateTime.now().add(selectedDisappearTime.duration).toIso8601String()
+      //     : null;
+
       await chatHubService.hubConnection.invoke(
         'SendMessage',
-        args: [toUserId, message],
+        args: [toUserId, message /*expireAt*/],
       );
 
       final provider = Provider.of<ChatHistoryProvider>(context, listen: false);
@@ -383,20 +373,35 @@ class _ChatDetailsScreenState extends State<ChatDetailsScreen> {
     }
   }
 
-  // ===================================================== Hub Delete Message =====================================================
-  Future<void> deleteMessage(String messageId) async {
-    await chatHubService.hubConnection.invoke(
-      'DeleteMessage',
-      args: [messageId],
-    );
+  // ===================================================== Hub Edit Delete Message =====================================================
+  Future<void> editMessage(String messageId, String newText) async {
+    try {
+      await chatHubService.hubConnection.invoke(
+        'EditMessage',
+        args: [messageId, newText],
+      );
+
+      // Update local state via provider
+      final provider = Provider.of<ChatHistoryProvider>(context, listen: false);
+      provider.editLocalMessage(messageId, newText);
+    } catch (e) {
+      log('EditMessage error: $e');
+    }
   }
 
-  // ===================================================== Hub Edit Message =====================================================
-  Future<void> editMessage(String messageId, String newText) async {
-    await chatHubService.hubConnection.invoke(
-      'EditMessage',
-      args: [messageId, newText],
-    );
+  Future<void> deleteMessage(String messageId) async {
+    try {
+      await chatHubService.hubConnection.invoke(
+        'DeleteMessage',
+        args: [messageId],
+      );
+
+      // Update local state via provider
+      final provider = Provider.of<ChatHistoryProvider>(context, listen: false);
+      provider.deleteLocalMessage(messageId);
+    } catch (e) {
+      log('DeleteMessage error: $e');
+    }
   }
 
   // ===================================================== Hub Call =====================================================
@@ -431,6 +436,7 @@ class _ChatDetailsScreenState extends State<ChatDetailsScreen> {
       MaterialPageRoute(
         builder: (_) => VoiceCallScreen(
           userName: widget.name,
+          toUserId: widget.toUserId,
           userImage: widget.image ?? '',
           initialState: CallState.calling, // Initial state for the caller
           localStream: _localStream,
@@ -484,15 +490,17 @@ class _ChatDetailsScreenState extends State<ChatDetailsScreen> {
 
     try {
       await _peerConnection?.close();
-      _peerConnection?.dispose();
+      await _peerConnection?.dispose();
     } catch (_) {}
 
     _remoteRenderer.srcObject = null;
-    _localStream?.dispose();
+    await _localStream?.dispose();
     _localStream = null;
 
-    if (mounted) Navigator.pop(context);
-    if (mounted) Navigator.pop(context);
+    // ✅ Pop only the VoiceCallScreen
+    if (mounted && Navigator.canPop(context)) {
+      Navigator.pop(context);
+    }
   }
 
   @override
@@ -530,6 +538,24 @@ class _ChatDetailsScreenState extends State<ChatDetailsScreen> {
           ],
         ),
         actions: [
+          // IconButton(
+          //   onPressed: () async {
+          //     final result = await Navigator.push(
+          //       context,
+          //       MaterialPageRoute(
+          //         builder: (_) => DisappearingMessagesScreen(
+          //           selectedTime: selectedDisappearTime,
+          //           onSelected: (newTime) {
+          //             selectedDisappearTime = newTime;
+          //             // Optionally: Save this setting per chat to shared preferences or DB
+          //           },
+          //         ),
+          //       ),
+          //     );
+          //     setState(() {}); // update subtitle text
+          //   },
+          //   icon: Icon(Icons.timer),
+          // ),
           IconButton(
             icon: Icon(Icons.call, color: Colors.white),
             onPressed: () {
@@ -537,6 +563,29 @@ class _ChatDetailsScreenState extends State<ChatDetailsScreen> {
             },
           ),
         ],
+        // bottom: PreferredSize(
+        //   preferredSize: Size(double.infinity, 70),
+        //   child: ListTile(
+        //     title: Text("Disappearing Messages"),
+        //     subtitle: Text(selectedDisappearTime.label),
+        //     trailing: Icon(Icons.timer),
+        //     onTap: () async {
+        //       final result = await Navigator.push(
+        //         context,
+        //         MaterialPageRoute(
+        //           builder: (_) => DisappearingMessagesScreen(
+        //             selectedTime: selectedDisappearTime,
+        //             onSelected: (newTime) {
+        //               selectedDisappearTime = newTime;
+        //               // Optionally: Save this setting per chat to shared preferences or DB
+        //             },
+        //           ),
+        //         ),
+        //       );
+        //       setState(() {selectedDisappearTime;}); // update subtitle text
+        //     },
+        //   ),
+        // ),
       ),
       body: Column(
         children: [

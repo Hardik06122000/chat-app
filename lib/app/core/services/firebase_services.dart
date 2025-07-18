@@ -28,6 +28,7 @@ Future<void> showNotificationDialog(
               context,
               listen: false,
             ).removeUser(context: context, userID: message.data["UserId"]);
+            Navigator.pop(context);
           },
           child: const Text("Yes"),
         ),
