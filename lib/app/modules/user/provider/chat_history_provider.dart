@@ -1,9 +1,8 @@
 import 'dart:convert';
 
 import 'package:chat_app/app/core/constants/app_api.dart';
-import 'package:chat_app/app/core/constants/app_variable.dart';
 import 'package:chat_app/app/core/services/api_services.dart';
-import 'package:chat_app/app/modules/user/models/get_chat_history_response_model.dart';
+import 'package:chat_app/app/modules/user/models/get_user_chat_history_response_model.dart';
 import 'package:chat_app/app/widgets/common_snackbar.dart';
 import 'package:flutter/material.dart';
 
@@ -63,33 +62,41 @@ class ChatHistoryProvider extends ChangeNotifier {
     try {
       final response = await apiCall(
         context: context,
-        endpoint: ApiConst.getChatHistory,
-        // urlParameter: toUserId,
+        endpoint: ApiConst.getUserChatHistory,
         queryParameter:
-            "fromUserId=${userId}&toUserId=${toUserId}&pageNumber=${pageNumber}&pageSize=50",
+            "toUserId=${toUserId}&pageNumber=${pageNumber}&pageSize=50",
         isGet: true,
       );
 
       if (response != null) {
         final decoded = jsonDecode(response.body);
-        GetChatHistoryResponseModel getChatHistoryResponse =
-            GetChatHistoryResponseModel.fromJson(decoded);
+        GetUserChatHistoryResponseModel getChatHistoryResponse =
+            GetUserChatHistoryResponseModel.fromJson(decoded);
 
         if (getChatHistoryResponse.status == 200 &&
             getChatHistoryResponse.isSuccess!) {
+          // final newMessages =
+          //     (getChatHistoryResponse.chatHistory?.messages ?? [])
+          //         .where((m) => m.isDeleted == false)
+          //         .toList();
+
+          // if (isLoadMore) {
+          //   _getChatHistoryList.addAll(
+          //     newMessages.where((m) => m.isDeleted == false),
+          //   );
+          // } else {
+          //   _getChatHistoryList = newMessages
+          //       .where((m) => m.isDeleted == false)
+          //       .toList();
+          // }
+
           final newMessages =
-              (getChatHistoryResponse.chatHistory?.messages ?? [])
-                  .where((m) => m.isDeleted == false)
-                  .toList();
+              (getChatHistoryResponse.userChatHistory?.messages ?? []).toList();
 
           if (isLoadMore) {
-            _getChatHistoryList.addAll(
-              newMessages.where((m) => m.isDeleted == false),
-            );
+            _getChatHistoryList.addAll(newMessages);
           } else {
-            _getChatHistoryList = newMessages
-                .where((m) => m.isDeleted == false)
-                .toList();
+            _getChatHistoryList = newMessages.toList();
           }
 
           // Check if more data is available

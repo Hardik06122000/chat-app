@@ -133,6 +133,7 @@ class AuthProvider extends ChangeNotifier {
               (route) => false,
             );
           } else if (role == "User") {
+            await FirebaseMessaging.instance.requestPermission();
             Navigator.pushAndRemoveUntil(
               context,
               MaterialPageRoute(builder: (context) => ChatScreen()),

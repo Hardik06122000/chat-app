@@ -11,7 +11,8 @@ class ApiConst {
   static String deleteAdmin = "Admin";
 
   // ADMIN
-  static String getAdminUser = "Admin/GetAllUser";
+  // static String getAdminUser = "Admin/GetAllUser";
+  static String getAdminUserChatSummary = "Admin/GetUserChatSummary";
   static String createUser = "User/RegisterUser";
   static String updateUser = "User";
   static String deleteUser = "User";
@@ -20,7 +21,8 @@ class ApiConst {
   static String getUser = "User/GetAllUser";
 
   // Chat
-  static String getChatHistory = "Chat/history";
+  static String getAdminChatHistory = "Chat/history";
+  static String getUserChatHistory = "Chat/user-history";
   static String getChatSummary = "Chat/summary";
 }
 

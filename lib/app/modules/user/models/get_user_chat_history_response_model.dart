@@ -1,22 +1,22 @@
-class GetChatHistoryResponseModel {
+class GetUserChatHistoryResponseModel {
   int? status;
   bool? isSuccess;
   String? message;
-  ChatHistoryData? chatHistory;
+  UserChatHistoryData? userChatHistory;
 
-  GetChatHistoryResponseModel({
+  GetUserChatHistoryResponseModel({
     this.status,
     this.isSuccess,
     this.message,
-    this.chatHistory,
+    this.userChatHistory,
   });
 
-  GetChatHistoryResponseModel.fromJson(Map<String, dynamic> json) {
+  GetUserChatHistoryResponseModel.fromJson(Map<String, dynamic> json) {
     status = json['status'];
     isSuccess = json['isSuccess'];
     message = json['message'];
-    chatHistory = json['data'] != null
-        ? new ChatHistoryData.fromJson(json['data'])
+    userChatHistory = json['data'] != null
+        ? new UserChatHistoryData.fromJson(json['data'])
         : null;
   }
 
@@ -25,20 +25,20 @@ class GetChatHistoryResponseModel {
     data['status'] = this.status;
     data['isSuccess'] = this.isSuccess;
     data['message'] = this.message;
-    if (this.chatHistory != null) {
-      data['data'] = this.chatHistory!.toJson();
+    if (this.userChatHistory != null) {
+      data['data'] = this.userChatHistory!.toJson();
     }
     return data;
   }
 }
 
-class ChatHistoryData {
+class UserChatHistoryData {
   int? totalCount;
   List<Messages>? messages;
 
-  ChatHistoryData({this.totalCount, this.messages});
+  UserChatHistoryData({this.totalCount, this.messages});
 
-  ChatHistoryData.fromJson(Map<String, dynamic> json) {
+  UserChatHistoryData.fromJson(Map<String, dynamic> json) {
     totalCount = json['totalCount'];
     if (json['messages'] != null) {
       messages = <Messages>[];
@@ -64,7 +64,6 @@ class Messages {
   String? toUserId;
   String? message;
   String? sentAt;
-  bool? isDeleted;
 
   Messages({
     this.id,
@@ -72,7 +71,6 @@ class Messages {
     this.toUserId,
     this.message,
     this.sentAt,
-    this.isDeleted,
   });
 
   Messages.fromJson(Map<String, dynamic> json) {
@@ -81,7 +79,6 @@ class Messages {
     toUserId = json['toUserId'];
     message = json['message'];
     sentAt = json['sentAt'];
-    isDeleted = json['isDeleted'];
   }
 
   Map<String, dynamic> toJson() {
@@ -91,7 +88,6 @@ class Messages {
     data['toUserId'] = this.toUserId;
     data['message'] = this.message;
     data['sentAt'] = this.sentAt;
-    data['isDeleted'] = this.isDeleted;
     return data;
   }
 }

@@ -1,6 +1,7 @@
 import 'dart:developer';
 
 import 'package:chat_app/app/core/constants/app_color.dart';
+import 'package:chat_app/app/modules/user/models/get_chat_summary_response_model.dart';
 import 'package:chat_app/app/modules/user/provider/chat_provider.dart';
 import 'package:chat_app/app/modules/user/services/signalR_services.dart';
 import 'package:chat_app/app/modules/user/views/chat_details_screen.dart';
@@ -21,6 +22,9 @@ class _UserHomeScreenState extends State<ChatScreen> {
   ChatHubService chatHubService = ChatHubService();
 
   final Set<String> onlineUsers = {};
+
+  TextEditingController searchController = TextEditingController();
+  String searchQuery = "";
 
   @override
   void initState() {
@@ -106,6 +110,7 @@ class _UserHomeScreenState extends State<ChatScreen> {
             backgroundColor: AppColor.white,
             child: IconButton(
               onPressed: () {
+                FocusManager.instance.primaryFocus?.unfocus();
                 Navigator.push(
                   context,
                   MaterialPageRoute(builder: (context) => UserProfileScreen()),
@@ -119,94 +124,123 @@ class _UserHomeScreenState extends State<ChatScreen> {
       ),
       body: Consumer<ChatProvider>(
         builder: (context, provider, child) {
-          if (provider.getChatSummaryList.isEmpty) {
-            return Center(child: Text("No user found"));
-          }
-          // final onlineChatUsers = provider.getChatSummaryList
-          //     .where((user) => user.isOnline == true)
-          //     .toList();
-          return ListView.builder(
-            itemCount: provider.getChatSummaryList.length,
-            itemBuilder: (context, index) {
-              final chatUser = provider.getChatSummaryList[index];
-              final result = getFormattedDateAndTime(
-                chatUser.lastMessageTime ?? "",
-              );
+          List<ChatSummaryList> filteredList = provider.getChatSummaryList
+              .where((chatUser) {
+                final name = chatUser.userName?.toLowerCase() ?? "";
+                return name.contains(searchQuery.toLowerCase());
+              })
+              .toList();
 
-              return ListTile(
-                leading: Stack(
-                  children: [
-                    CircleAvatar(
-                      child: ClipRRect(
-                        borderRadius: BorderRadius.circular(20),
-                        child: Text(chatUser.userName?[0] ?? ""),
-                      ),
+          return Column(
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(15, 15, 15, 0),
+                child: TextField(
+                  controller: searchController,
+                  onChanged: (value) {
+                    setState(() {
+                      searchQuery = value;
+                    });
+                  },
+                  decoration: InputDecoration(
+                    hintText: "Search name",
+                    prefixIcon: Icon(Icons.search),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(10),
                     ),
-                    if (chatUser.isOnline!)
-                      Positioned(
-                        bottom: 0,
-                        right: 2,
-                        child: CircleAvatar(
-                          radius: 5,
-                          backgroundColor: Colors.green,
-                        ),
-                      ),
-                  ],
+                  ),
                 ),
-                title: Text(chatUser.userName ?? ""),
-                subtitle: Text(chatUser.lastMessage ?? ""),
-                trailing: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.center,
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Flexible(child: Text("${result['date']}")),
-                        Flexible(child: Text("${result['time']}")),
-                      ],
-                    ),
-                    if ((chatUser.unreadCount) > 0)
-                      Container(
-                        margin: EdgeInsets.only(left: 10),
-                        decoration: BoxDecoration(
-                          color: AppColor.primaryColor,
-                          shape: BoxShape.circle,
-                        ),
-                        padding: EdgeInsets.all(8),
-                        child: Text(
-                          chatUser.unreadCount.toString(),
-                          style: TextStyle(color: AppColor.white),
-                        ),
+              ),
+              Expanded(
+                child: filteredList.isEmpty
+                    ? Center(child: Text("No user found"))
+                    : ListView.builder(
+                        itemCount: filteredList.length,
+                        itemBuilder: (context, index) {
+                          final chatUser = filteredList[index];
+                          final result = getFormattedDateAndTime(
+                            chatUser.lastMessageTime ?? "",
+                          );
+
+                          return ListTile(
+                            leading: Stack(
+                              children: [
+                                CircleAvatar(
+                                  child: ClipRRect(
+                                    borderRadius: BorderRadius.circular(20),
+                                    child: Text(chatUser.userName?[0] ?? ""),
+                                  ),
+                                ),
+                                if (chatUser.isOnline!)
+                                  Positioned(
+                                    bottom: 0,
+                                    right: 2,
+                                    child: CircleAvatar(
+                                      radius: 5,
+                                      backgroundColor: Colors.green,
+                                    ),
+                                  ),
+                              ],
+                            ),
+                            title: Text(chatUser.userName ?? ""),
+                            subtitle: Text(chatUser.lastMessage ?? ""),
+                            trailing: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Column(
+                                  crossAxisAlignment: CrossAxisAlignment.center,
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  children: [
+                                    Flexible(child: Text("${result['date']}")),
+                                    Flexible(child: Text("${result['time']}")),
+                                  ],
+                                ),
+                                if ((chatUser.unreadCount) > 0)
+                                  Container(
+                                    margin: EdgeInsets.only(left: 10),
+                                    decoration: BoxDecoration(
+                                      color: AppColor.primaryColor,
+                                      shape: BoxShape.circle,
+                                    ),
+                                    padding: EdgeInsets.all(8),
+                                    child: Text(
+                                      chatUser.unreadCount.toString(),
+                                      style: TextStyle(color: AppColor.white),
+                                    ),
+                                  ),
+                              ],
+                            ),
+                            onTap: () {
+                              FocusManager.instance.primaryFocus?.unfocus();
+                              Navigator.push(
+                                context,
+                                MaterialPageRoute(
+                                  builder: (context) => ChatDetailsScreen(
+                                    toUserId: chatUser.userId ?? "",
+                                    image: "",
+                                    name: chatUser.userName ?? "",
+                                  ),
+                                ),
+                              ).then((value) {
+                                Provider.of<ChatProvider>(
+                                  context,
+                                  listen: false,
+                                ).fetchChatSummary(context: context);
+                              });
+                            },
+                          );
+                        },
                       ),
-                  ],
-                ),
-                onTap: () {
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (context) => ChatDetailsScreen(
-                        toUserId: chatUser.userId ?? "",
-                        image: "",
-                        name: chatUser.userName ?? "",
-                      ),
-                    ),
-                  ).then((value) {
-                    Provider.of<ChatProvider>(
-                      context,
-                      listen: false,
-                    ).fetchChatSummary(context: context);
-                  });
-                },
-              );
-            },
+              ),
+            ],
           );
         },
       ),
       floatingActionButton: FloatingActionButton(
         backgroundColor: AppColor.primaryColor,
         onPressed: () {
+          FocusManager.instance.primaryFocus?.unfocus();
           Navigator.push(
             context,
             MaterialPageRoute(builder: (context) => UserScreen()),

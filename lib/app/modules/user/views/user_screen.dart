@@ -14,6 +14,8 @@ class UserScreen extends StatefulWidget {
 }
 
 class _UserScreenState extends State<UserScreen> {
+  TextEditingController searchController = TextEditingController();
+  String searchQuery = "";
   @override
   void initState() {
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -42,45 +44,85 @@ class _UserScreenState extends State<UserScreen> {
       ),
       body: Consumer<UserProvider>(
         builder: (context, provider, child) {
-          final removeMeUsers = provider.getAllUserList
-              .where((user) => user.id != userId)
-              .toList();
           if (provider.isLoading) {
             return CommonLoader();
           }
-          if (removeMeUsers.isEmpty) {
-            return Center(child: Text("No Users found."));
-          }
-          return ListView.builder(
-            itemCount: removeMeUsers.length,
-            padding: EdgeInsets.only(top: 10),
-            itemBuilder: (context, index) {
-              final user = removeMeUsers[index];
 
-              return ListTile(
-                leading: CircleAvatar(
-                  child: ClipRRect(
-                    borderRadius: BorderRadiusGeometry.circular(20),
-                    child: Text(user.userName?[0] ?? ""),
-                  ),
-                ),
-                title: Text(user.userName ?? ""),
-                onTap: () {
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (context) => ChatDetailsScreen(
-                        toUserId: user.id!,
-                        image: "",
-                        name: user.name ?? "",
+          final removeMeUsers = provider.getAllUserList
+              .where((user) => user.id != userId)
+              .toList();
+
+          final filteredUsers = removeMeUsers.where((user) {
+            final name = user.userName?.toLowerCase() ?? "";
+            return name.contains(searchQuery.toLowerCase());
+          }).toList();
+
+          if (filteredUsers.isEmpty) {
+            return Column(
+              children: [
+                _buildSearchBar(),
+                Expanded(child: Center(child: Text("No Users found."))),
+              ],
+            );
+          }
+
+          return Column(
+            children: [
+              _buildSearchBar(),
+              Expanded(
+                child: ListView.builder(
+                  itemCount: filteredUsers.length,
+                  padding: EdgeInsets.only(top: 10),
+                  itemBuilder: (context, index) {
+                    final user = filteredUsers[index];
+
+                    return ListTile(
+                      leading: CircleAvatar(
+                        child: ClipRRect(
+                          borderRadius: BorderRadius.circular(20),
+                          child: Text(user.userName?[0] ?? ""),
+                        ),
                       ),
-                    ),
-                  );
-                },
-              );
-            },
+                      title: Text(user.userName ?? ""),
+                      onTap: () {
+                        FocusManager.instance.primaryFocus?.unfocus();
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (context) => ChatDetailsScreen(
+                              toUserId: user.id!,
+                              image: "",
+                              name: user.name ?? "",
+                            ),
+                          ),
+                        );
+                      },
+                    );
+                  },
+                ),
+              ),
+            ],
           );
         },
+      ),
+    );
+  }
+
+  Widget _buildSearchBar() {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(15, 15, 15, 0),
+      child: TextField(
+        controller: searchController,
+        onChanged: (value) {
+          setState(() {
+            searchQuery = value;
+          });
+        },
+        decoration: InputDecoration(
+          hintText: "Search name",
+          prefixIcon: Icon(Icons.search),
+          border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
+        ),
       ),
     );
   }

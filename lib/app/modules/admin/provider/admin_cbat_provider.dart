@@ -1,15 +1,14 @@
 import 'dart:convert';
 
 import 'package:chat_app/app/core/constants/app_api.dart';
-import 'package:chat_app/app/core/constants/app_variable.dart';
 import 'package:chat_app/app/core/services/api_services.dart';
-import 'package:chat_app/app/modules/user/models/get_chat_history_response_model.dart';
+import 'package:chat_app/app/modules/admin/models/get_admin_chat_history_response_model.dart';
 import 'package:chat_app/app/widgets/common_snackbar.dart';
 import 'package:flutter/material.dart';
 
 class AdminChatHistoryProvider extends ChangeNotifier {
-  List<Messages> _getChatHistoryList = [];
-  List<Messages> get getChatHistoryList => _getChatHistoryList;
+  List<Messages> _getAdminChatHistoryList = [];
+  List<Messages> get getAdminChatHistoryList => _getAdminChatHistoryList;
 
   bool get isLoading => _isLoading;
   bool _isLoading = false;
@@ -36,6 +35,7 @@ class AdminChatHistoryProvider extends ChangeNotifier {
 
   Future<void> fetchAdminChatHistory({
     required BuildContext context,
+    required String fromUserId,
     required String toUserId,
     int pageNumber = 1,
     bool isLoadMore = false,
@@ -50,27 +50,26 @@ class AdminChatHistoryProvider extends ChangeNotifier {
     try {
       final response = await apiCall(
         context: context,
-        endpoint: ApiConst.getChatHistory,
-        // urlParameter: toUserId,
+        endpoint: ApiConst.getAdminChatHistory,
         queryParameter:
-            "fromUserId=${userId}&toUserId=${toUserId}&pageNumber=${pageNumber}&pageSize=50",
+            "fromUserId=${fromUserId}&toUserId=${toUserId}&pageNumber=${pageNumber}&pageSize=50",
         isGet: true,
       );
 
       if (response != null) {
         final decoded = jsonDecode(response.body);
-        GetChatHistoryResponseModel getChatHistoryResponse =
-            GetChatHistoryResponseModel.fromJson(decoded);
+        GetAdminChatHistoryResponseModel getChatHistoryResponse =
+            GetAdminChatHistoryResponseModel.fromJson(decoded);
 
         if (getChatHistoryResponse.status == 200 &&
             getChatHistoryResponse.isSuccess!) {
           final newMessages =
-              getChatHistoryResponse.chatHistory?.messages ?? [];
+              getChatHistoryResponse.adminChatHistoryData?.messages ?? [];
 
           if (isLoadMore) {
-            _getChatHistoryList.addAll(newMessages);
+            _getAdminChatHistoryList.addAll(newMessages);
           } else {
-            _getChatHistoryList = newMessages.toList();
+            _getAdminChatHistoryList = newMessages.toList();
           }
 
           // Check if more data is available

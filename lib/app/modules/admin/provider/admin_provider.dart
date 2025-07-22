@@ -3,15 +3,23 @@ import 'package:chat_app/app/core/constants/app_api.dart';
 import 'package:chat_app/app/core/constants/app_variable.dart';
 import 'package:chat_app/app/core/services/api_services.dart';
 import 'package:chat_app/app/modules/admin/models/create_user_response_model.dart';
-import 'package:chat_app/app/modules/admin/models/get_user_response_model.dart';
+import 'package:chat_app/app/modules/admin/models/get_admin_user_chat_summary_response_model.dart';
 import 'package:chat_app/app/modules/admin/models/remove_user_response_model.dart';
 import 'package:chat_app/app/widgets/common_snackbar.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 class AdminProvider extends ChangeNotifier {
-  List<GetUserList> _getUserList = [];
-  List<GetUserList> get getUserList => _getUserList;
+  // List<GetUserList> _getUserList = [];
+  // List<GetUserList> get getUserList => _getUserList;
+
+  AdminUserChatSummaryResponse _adminUserChatSummaryResponse =
+      AdminUserChatSummaryResponse();
+  AdminUserChatSummaryResponse get adminUserChatSummaryResponse =>
+      _adminUserChatSummaryResponse;
+
+  List<Users> _getUserList = [];
+  List<Users> get getUserList => _getUserList;
 
   bool _isLoading = false;
   bool get isLoading => _isLoading;
@@ -35,6 +43,7 @@ class AdminProvider extends ChangeNotifier {
     notifyListeners();
   }
 
+  // Create User API Call
   Future<void> createUser({
     required BuildContext context,
     required String username,
@@ -93,7 +102,8 @@ class AdminProvider extends ChangeNotifier {
     }
   }
 
-  Future<void> fetchUser({
+  // Fetch User API Call
+  /* Future<void> fetchUser({
     required BuildContext context,
     required String userID,
   }) async {
@@ -132,8 +142,52 @@ class AdminProvider extends ChangeNotifier {
     } finally {
       _setLoading(false);
     }
+  }*/
+
+  Future<void> fetchUser({
+    required BuildContext context,
+    required String userID,
+  }) async {
+    _setLoading(true);
+
+    try {
+      final response = await apiCall(
+        context: context,
+        endpoint: ApiConst.getAdminUserChatSummary,
+        isGet: true,
+      );
+
+      if (response != null) {
+        final decoded = json.decode(response.body);
+        GetAdminUserChatSummaryResponseModel getAdminUserChatSummaryResponse =
+            GetAdminUserChatSummaryResponseModel.fromJson(decoded);
+        final List<dynamic> data = decoded['data']["users"] ?? [];
+
+        if (getAdminUserChatSummaryResponse.status == 200 &&
+            getAdminUserChatSummaryResponse.isSuccess!) {
+          if (getAdminUserChatSummaryResponse.adminUserChatSummaryResponse !=
+              null) {
+            _adminUserChatSummaryResponse =
+                getAdminUserChatSummaryResponse.adminUserChatSummaryResponse!;
+            _getUserList = data.map((e) => Users.fromJson(e)).toList();
+          }
+        } else {
+          showSnackBar(
+            context: context,
+            message: getAdminUserChatSummaryResponse.message ?? "",
+          );
+        }
+
+        notifyListeners();
+      }
+    } catch (e) {
+      debugPrint("❌ Error parsing user data: $e");
+    } finally {
+      _setLoading(false);
+    }
   }
 
+  // Update User API Call
   Future<void> updateUser({
     required BuildContext context,
     required String id,
@@ -191,6 +245,7 @@ class AdminProvider extends ChangeNotifier {
     }
   }
 
+  // Remove User API Call
   Future<void> removeUser({
     required BuildContext context,
     String? userID,

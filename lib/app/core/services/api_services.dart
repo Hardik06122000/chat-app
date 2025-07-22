@@ -9,14 +9,8 @@ import 'package:chat_app/app/widgets/common_snackbar.dart';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 
-// Live(Prod)
-// String URL = "https://taskapi.avinyasoftware.com/api/";
-
-// Staging(Dev)
-// String URL = "https://embroideryapp.avinyasoftware.com/api/";
-
 // Local
-String URL = "https://ba624d8bf3e0.ngrok-free.app/api/";
+String URL = "https://5970b1b35068.ngrok-free.app/api/";
 
 Future<http.Response?> apiCall({
   required String? endpoint,

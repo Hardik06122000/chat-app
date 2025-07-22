@@ -5,7 +5,7 @@ import 'dart:developer';
 import 'package:chat_app/app/core/constants/app_color.dart';
 import 'package:chat_app/app/core/constants/app_variable.dart';
 import 'package:chat_app/app/core/constants/disappear_time.dart';
-import 'package:chat_app/app/modules/user/models/get_chat_history_response_model.dart';
+import 'package:chat_app/app/modules/user/models/get_user_chat_history_response_model.dart';
 import 'package:chat_app/app/modules/user/provider/chat_history_provider.dart';
 import 'package:chat_app/app/modules/user/services/signalR_services.dart';
 import 'package:chat_app/app/modules/user/views/voice_call_screen.dart';
@@ -356,7 +356,7 @@ class _ChatDetailsScreenState extends State<ChatDetailsScreen> {
           toUserId: toUserId,
           fromUserId: userId,
           message: message,
-          sentAt: DateTime.now().toIso8601String(),
+          sentAt: DateTime.now().toUtc().toString(),
         ),
       );
 

@@ -2,6 +2,7 @@ import 'package:chat_app/app/core/constants/app_color.dart';
 import 'package:chat_app/app/core/constants/app_variable.dart';
 import 'package:chat_app/app/core/services/firebase_services.dart';
 import 'package:chat_app/app/modules/admin/provider/admin_provider.dart';
+import 'package:chat_app/app/modules/admin/views/admin_user_screen.dart';
 import 'package:chat_app/app/modules/admin/views/create_user_screen.dart';
 import 'package:chat_app/app/modules/user/views/user_profile_screen.dart';
 import 'package:chat_app/app/widgets/common_button.dart';
@@ -113,7 +114,18 @@ class _AgentHomeScreenState extends State<AgentHomeScreen> {
                 color: AppColor.white,
                 child: ListTile(
                   title: Text(user.userName ?? ""),
-                  subtitle: Text(user.name ?? ""),
+                  // subtitle: Text(user.name ?? ""),
+                  onTap: () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (context) => AdminUserScreen(
+                          chattedWith: user.chattedWith,
+                          fromUserId: user.userId,
+                        ),
+                      ),
+                    );
+                  },
                   trailing: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
@@ -128,9 +140,9 @@ class _AgentHomeScreenState extends State<AgentHomeScreen> {
                                 builder: (context) => CreateUserScreen(
                                   isEdit: true,
                                   userName: user.userName,
-                                  firstName: user.name,
-                                  lastName: user.lastName,
-                                  userID: user.id,
+                                  firstName: user.userFullName,
+                                  lastName: user.userFullName,
+                                  userID: user.userId,
                                 ),
                               ),
                             );
@@ -168,7 +180,7 @@ class _AgentHomeScreenState extends State<AgentHomeScreen> {
                                         provider
                                             .removeUser(
                                               context: context,
-                                              userID: user.id,
+                                              userID: user.userId,
                                             )
                                             .then((value) {
                                               provider.fetchUser(
