@@ -8,6 +8,7 @@ import 'package:chat_app/app/core/constants/disappear_time.dart';
 import 'package:chat_app/app/modules/user/models/get_user_chat_history_response_model.dart';
 import 'package:chat_app/app/modules/user/provider/chat_history_provider.dart';
 import 'package:chat_app/app/modules/user/services/signalR_services.dart';
+import 'package:chat_app/app/modules/user/views/disappearing_messages_screen.dart';
 import 'package:chat_app/app/modules/user/views/voice_call_screen.dart';
 import 'package:chat_app/app/widgets/whatsapp_textfiled.dart';
 import 'package:flutter/material.dart';
@@ -320,6 +321,10 @@ class _ChatDetailsScreenState extends State<ChatDetailsScreen> {
       log("📞 Call Ended");
     });
 
+    chatHubService.hubConnection.on("DisappearingSettingChanged", (args) async {
+      await handleDisappearSettingChanged(args);
+    });
+
     super.initState();
   }
 
@@ -329,6 +334,7 @@ class _ChatDetailsScreenState extends State<ChatDetailsScreen> {
     _localRenderer.dispose();
     _localStream?.dispose();
     _peerConnection?.dispose();
+    chatHubService.hubConnection.off("DisappearingSettingChanged");
     super.dispose();
   }
 
@@ -402,6 +408,27 @@ class _ChatDetailsScreenState extends State<ChatDetailsScreen> {
     } catch (e) {
       log('DeleteMessage error: $e');
     }
+  }
+
+  Future<void> handleDisappearSettingChanged(arguments) async {
+    if (arguments == null || arguments.isEmpty) return;
+
+    final data = arguments[0] as Map<String, dynamic>;
+    final int expiryType = data["ExpiryType"];
+
+    final DisappearTime newTime = DisappearTime.values[expiryType];
+
+    // Optional: update state, call API, or show message
+    Provider.of<ChatHistoryProvider>(
+      context,
+      listen: false,
+    ).fetchChatHistory(toUserId: widget.toUserId, context: context);
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text("Disappearing message changed to ${newTime.label}"),
+      ),
+    );
   }
 
   // ===================================================== Hub Call =====================================================
@@ -538,24 +565,36 @@ class _ChatDetailsScreenState extends State<ChatDetailsScreen> {
           ],
         ),
         actions: [
-          // IconButton(
-          //   onPressed: () async {
-          //     final result = await Navigator.push(
-          //       context,
-          //       MaterialPageRoute(
-          //         builder: (_) => DisappearingMessagesScreen(
-          //           selectedTime: selectedDisappearTime,
-          //           onSelected: (newTime) {
-          //             selectedDisappearTime = newTime;
-          //             // Optionally: Save this setting per chat to shared preferences or DB
-          //           },
-          //         ),
-          //       ),
-          //     );
-          //     setState(() {}); // update subtitle text
-          //   },
-          //   icon: Icon(Icons.timer),
-          // ),
+          IconButton(
+            onPressed: () async {
+              final result = await Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (_) => DisappearingMessagesScreen(
+                    selectedTime: selectedDisappearTime,
+                    toUserId: widget.toUserId,
+                    onSelected: (newTime) {
+                      setState(() {
+                        selectedDisappearTime = newTime;
+                      });
+                    },
+                  ),
+                ),
+              );
+              if (result == true) {
+                await Provider.of<ChatHistoryProvider>(
+                  context,
+                  listen: false,
+                ).fetchChatHistory(context: context, toUserId: widget.toUserId);
+                chatHubService.hubConnection.on("DisappearingSettingChanged", (
+                  args,
+                ) async {
+                  await handleDisappearSettingChanged(args);
+                });
+              }
+            },
+            icon: Icon(Icons.timer),
+          ),
           IconButton(
             icon: Icon(Icons.call, color: Colors.white),
             onPressed: () {
@@ -563,29 +602,37 @@ class _ChatDetailsScreenState extends State<ChatDetailsScreen> {
             },
           ),
         ],
-        // bottom: PreferredSize(
-        //   preferredSize: Size(double.infinity, 70),
-        //   child: ListTile(
-        //     title: Text("Disappearing Messages"),
-        //     subtitle: Text(selectedDisappearTime.label),
-        //     trailing: Icon(Icons.timer),
-        //     onTap: () async {
-        //       final result = await Navigator.push(
-        //         context,
-        //         MaterialPageRoute(
-        //           builder: (_) => DisappearingMessagesScreen(
-        //             selectedTime: selectedDisappearTime,
-        //             onSelected: (newTime) {
-        //               selectedDisappearTime = newTime;
-        //               // Optionally: Save this setting per chat to shared preferences or DB
-        //             },
-        //           ),
-        //         ),
-        //       );
-        //       setState(() {selectedDisappearTime;}); // update subtitle text
-        //     },
-        //   ),
-        // ),
+        /*bottom: PreferredSize(
+          preferredSize: Size(double.infinity, 70),
+          child: ListTile(
+            title: Text(
+              "Disappearing Messages",
+              style: TextStyle(color: AppColor.white),
+            ),
+            subtitle: Text(
+              selectedDisappearTime.label,
+              style: TextStyle(color: AppColor.white),
+            ),
+            trailing: Icon(Icons.timer, color: Colors.white),
+            onTap: () async {
+              final result = await Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (_) => DisappearingMessagesScreen(
+                    selectedTime: selectedDisappearTime,
+                    onSelected: (newTime) {
+                      selectedDisappearTime = newTime;
+                    },
+                  ),
+                ),
+              );
+              if (mounted)
+                setState(() {
+                  selectedDisappearTime;
+                });
+            },
+          ),
+        ),*/
       ),
       body: Column(
         children: [

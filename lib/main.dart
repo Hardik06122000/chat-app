@@ -3,7 +3,7 @@ import 'dart:io';
 
 import 'package:chat_app/app/core/constants/app_variable.dart';
 import 'package:chat_app/app/core/preferences/shared_data.dart';
-import 'package:chat_app/app/modules/admin/provider/admin_cbat_provider.dart';
+import 'package:chat_app/app/modules/admin/provider/admin_chat_provider.dart';
 import 'package:chat_app/app/modules/admin/provider/admin_provider.dart';
 import 'package:chat_app/app/modules/auth/provider/auth_provider.dart';
 import 'package:chat_app/app/modules/splash/splash_screen.dart';

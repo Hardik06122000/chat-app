@@ -1,5 +1,5 @@
 import 'package:chat_app/app/core/constants/app_color.dart';
-import 'package:chat_app/app/modules/admin/provider/admin_cbat_provider.dart';
+import 'package:chat_app/app/modules/admin/provider/admin_chat_provider.dart';
 import 'package:chat_app/app/modules/user/services/signalR_services.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
@@ -31,16 +31,14 @@ class _AdminChatDetailsScreenState extends State<AdminChatDetailsScreen> {
   void initState() {
     // ===================================================== Admin Chat Hsistory API Call =====================================================
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (widget.toUserId.isNotEmpty) {
-        Provider.of<AdminChatHistoryProvider>(
-          context,
-          listen: false,
-        ).fetchAdminChatHistory(
-          context: context,
-          fromUserId: widget.fromUserId,
-          toUserId: widget.toUserId,
-        );
-      }
+      Provider.of<AdminChatHistoryProvider>(
+        context,
+        listen: false,
+      ).fetchAdminChatHistory(
+        context: context,
+        fromUserId: widget.fromUserId,
+        toUserId: widget.toUserId,
+      );
     });
 
     // ===================================================== Pagination =====================================================
@@ -119,6 +117,13 @@ class _AdminChatDetailsScreenState extends State<AdminChatDetailsScreen> {
                     actions: [
                       TextButton(
                         onPressed: () {
+                          Provider.of<AdminChatHistoryProvider>(
+                            context,
+                            listen: false,
+                          ).deleteAdminUserChat(
+                            context: context,
+                            messageId: msg.id ?? "",
+                          );
                           Navigator.pop(context);
                         },
                         child: Text("Delete"),
@@ -137,6 +142,14 @@ class _AdminChatDetailsScreenState extends State<AdminChatDetailsScreen> {
                                 actions: [
                                   TextButton(
                                     onPressed: () {
+                                      Provider.of<AdminChatHistoryProvider>(
+                                        context,
+                                        listen: false,
+                                      ).editAdminUserChat(
+                                        context: context,
+                                        messageId: msg.id ?? "",
+                                        message: _editController.text,
+                                      );
                                       Navigator.pop(context);
                                     },
                                     child: Text("Save"),

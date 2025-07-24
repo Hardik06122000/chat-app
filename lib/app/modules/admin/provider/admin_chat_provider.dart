@@ -1,7 +1,9 @@
 import 'dart:convert';
+import 'dart:developer';
 
 import 'package:chat_app/app/core/constants/app_api.dart';
 import 'package:chat_app/app/core/services/api_services.dart';
+import 'package:chat_app/app/data/common_model.dart';
 import 'package:chat_app/app/modules/admin/models/get_admin_chat_history_response_model.dart';
 import 'package:chat_app/app/widgets/common_snackbar.dart';
 import 'package:flutter/material.dart';
@@ -91,6 +93,80 @@ class AdminChatHistoryProvider extends ChangeNotifier {
       } else {
         _setLoading(false);
       }
+    }
+  }
+
+  Future<void> editAdminUserChat({
+    required BuildContext context,
+    required String messageId,
+    required String message,
+  }) async {
+    try {
+      final response = await apiCall(
+        context: context,
+        endpoint: ApiConst.editAdminUserChat,
+        queryParameter: "messageId=${messageId}",
+        Object: {"message": message},
+        isPut: true,
+      );
+
+      if (response != null) {
+        final decoded = jsonDecode(response.body);
+        CommonResponseModel editAdminUserChatResponse =
+            CommonResponseModel.fromJson(decoded);
+
+        if (editAdminUserChatResponse.status == 200 &&
+            editAdminUserChatResponse.isSuccess!) {
+          log("Edit Admin Message Chat ${editAdminUserChatResponse.message}");
+        } else {
+          showSnackBar(
+            context: context,
+            message: editAdminUserChatResponse.message ?? "",
+          );
+        }
+        notifyListeners();
+      }
+    } catch (e) {
+      debugPrint("❌ Error parsing edit admin user chat data: $e");
+    } finally {
+      _setLoading(false);
+    }
+  }
+
+  Future<void> deleteAdminUserChat({
+    required BuildContext context,
+    required String messageId,
+  }) async {
+    try {
+      final response = await apiCall(
+        context: context,
+        endpoint: ApiConst.deleteAdminUserChat,
+        urlParameter: messageId,
+        isDelete: true,
+      );
+
+      if (response != null) {
+        final decoded = jsonDecode(response.body);
+        CommonResponseModel deleteAdminUserChatResponse =
+            CommonResponseModel.fromJson(decoded);
+
+        if (deleteAdminUserChatResponse.status == 200 &&
+            deleteAdminUserChatResponse.isSuccess!) {
+          log(
+            "Delete Admin Message Chat ${deleteAdminUserChatResponse.message}",
+          );
+        } else {
+          showSnackBar(
+            context: context,
+            message: deleteAdminUserChatResponse.message ?? "",
+          );
+        }
+        notifyListeners();
+      }
+    } catch (e) {
+      debugPrint("❌ Error parsing delete admin user chat data: $e");
+    } finally {
+      _setLoading(false);
     }
   }
 }

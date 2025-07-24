@@ -24,8 +24,12 @@ class ApiConst {
   static String getAdminChatHistory = "Chat/history";
   static String getUserChatHistory = "Chat/user-history";
   static String getChatSummary = "Chat/summary";
+
+  static String getDisappearSetting = "Chat/disappearSetting";
+  static String updateDisappearSetting = "Chat/disaperarUpdate";
+
+  static String deleteAdminUserChat = "Chat/delete";
+  static String editAdminUserChat = "Chat/edit";
 }
 
 // NikunjKakadiya EthanHunter007
-// user  User@123
-// Admin  Admin@123

@@ -1,35 +1,36 @@
-enum DisappearTime { none, days7, days15, days30, year1 }
+enum DisappearTime {
+  none, // 0
+  days1, // 1
+  days7, // 2
+  days30, // 3
+  year1, // 4
+}
 
 extension DisappearTimeExtension on DisappearTime {
   String get label {
     switch (this) {
+      case DisappearTime.days1:
+        return "1 Days";
       case DisappearTime.days7:
         return "7 Days";
-      case DisappearTime.days15:
-        return "15 Days";
       case DisappearTime.days30:
         return "30 Days";
       case DisappearTime.year1:
         return "1 Year";
       case DisappearTime.none:
+      // ignore: unreachable_switch_default
       default:
         return "Off";
     }
   }
+}
 
-  Duration get duration {
-    switch (this) {
-      case DisappearTime.days7:
-        return Duration(days: 7);
-      case DisappearTime.days15:
-        return Duration(days: 15);
-      case DisappearTime.days30:
-        return Duration(days: 30);
-      case DisappearTime.year1:
-        return Duration(days: 365);
-      case DisappearTime.none:
-      default:
-        return Duration.zero;
-    }
+extension DisappearTimeMapper on DisappearTime {
+  int get indexForBackend {
+    return DisappearTime.values.indexOf(this); // maps to backend enum value
+  }
+
+  static DisappearTime fromBackend(int value) {
+    return DisappearTime.values[value];
   }
 }

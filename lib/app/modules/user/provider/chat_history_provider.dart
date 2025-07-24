@@ -1,7 +1,9 @@
 import 'dart:convert';
+import 'dart:developer';
 
 import 'package:chat_app/app/core/constants/app_api.dart';
 import 'package:chat_app/app/core/services/api_services.dart';
+import 'package:chat_app/app/modules/user/models/get_disappear_setting_response_model.dart';
 import 'package:chat_app/app/modules/user/models/get_user_chat_history_response_model.dart';
 import 'package:chat_app/app/widgets/common_snackbar.dart';
 import 'package:flutter/material.dart';
@@ -15,6 +17,9 @@ class ChatHistoryProvider extends ChangeNotifier {
 
   int _currentPage = 1;
   int get currentPage => _currentPage;
+
+  int _days = 0;
+  int get days => _days;
 
   bool _hasMore = true;
   bool get hasMore => _hasMore;
@@ -118,6 +123,85 @@ class ChatHistoryProvider extends ChangeNotifier {
       } else {
         _setLoading(false);
       }
+    }
+  }
+
+  Future<void> fetchDisappearSetting({
+    required BuildContext context,
+    required String toUserId,
+  }) async {
+    _setLoading(true);
+
+    try {
+      final response = await apiCall(
+        context: context,
+        endpoint: ApiConst.getDisappearSetting,
+        queryParameter: "withUserId=$toUserId",
+        isGet: true,
+      );
+
+      if (response != null) {
+        final decoded = jsonDecode(response.body);
+        GetDisappearSettingResponseModel getDisappearSettingResponse =
+            GetDisappearSettingResponseModel.fromJson(decoded);
+
+        if (getDisappearSettingResponse.status == 200 &&
+            getDisappearSettingResponse.isSuccess!) {
+          if (getDisappearSettingResponse.days != null) {
+            _days = getDisappearSettingResponse.days ?? 0;
+          }
+        } else {
+          showSnackBar(
+            context: context,
+            message: getDisappearSettingResponse.message ?? "",
+          );
+        }
+        notifyListeners();
+      }
+    } catch (e) {
+      debugPrint("❌ Error parsing disappear setting data: $e");
+    } finally {
+      _setLoading(false);
+    }
+  }
+
+  Future<void> updateDisappearSetting({
+    required BuildContext context,
+    required String toUserId,
+    required int expiryDays,
+  }) async {
+    _setLoading(true);
+
+    try {
+      final response = await apiCall(
+        context: context,
+        endpoint: ApiConst.updateDisappearSetting,
+        isPost: true,
+        Object: {"withUserId": toUserId, "expiryType": expiryDays},
+      );
+
+      if (response != null) {
+        final decoded = jsonDecode(response.body);
+        UpdateDisappearSettingResponseModel updateDisappearSettingResponse =
+            UpdateDisappearSettingResponseModel.fromJson(decoded);
+
+        if (updateDisappearSettingResponse.status == 200 &&
+            updateDisappearSettingResponse.isSuccess!) {
+          log(
+            "Update disappear setting data ${updateDisappearSettingResponse.message}",
+          );
+        } else {
+          showSnackBar(
+            context: context,
+            message: updateDisappearSettingResponse.message ?? "",
+          );
+        }
+        notifyListeners();
+      }
+    } catch (e) {
+      debugPrint("❌ Error parsing update disappear setting data: $e");
+    } finally {
+      _setLoading(false);
     }
   }
 }
