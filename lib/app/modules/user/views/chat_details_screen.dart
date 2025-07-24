@@ -530,127 +530,146 @@ class _ChatDetailsScreenState extends State<ChatDetailsScreen> {
     }
   }
 
+  Future<bool> _handleBack() async {
+    await Provider.of<ChatHistoryProvider>(
+      context,
+      listen: false,
+    ).fetchChatHistory(toUserId: widget.toUserId, context: context);
+
+    Navigator.pop(context, true);
+
+    return false;
+  }
+
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        backgroundColor: AppColor.primaryColor,
-        iconTheme: IconThemeData(color: Colors.white),
-        title: Row(
-          children: [
-            CircleAvatar(
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(20),
-                child: widget.image == null || widget.image!.isEmpty
-                    ? Text(widget.name[0])
-                    : Image.asset(widget.image!),
+    return WillPopScope(
+      onWillPop: _handleBack,
+      child: Scaffold(
+        appBar: AppBar(
+          backgroundColor: AppColor.primaryColor,
+          iconTheme: IconThemeData(color: Colors.white),
+          title: Row(
+            children: [
+              CircleAvatar(
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(20),
+                  child: widget.image == null || widget.image!.isEmpty
+                      ? Text(widget.name[0])
+                      : Image.asset(widget.image!),
+                ),
               ),
-            ),
-            SizedBox(width: 10),
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(widget.name, style: TextStyle(color: Colors.white)),
-                if (isTyping || onlineUsers.contains(widget.toUserId))
-                  Text(
-                    isTyping
-                        ? "typing..."
-                        : onlineUsers.contains(widget.toUserId)
-                        ? "online"
-                        : "",
-                    style: TextStyle(color: Colors.white70, fontSize: 14),
+              SizedBox(width: 10),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(widget.name, style: TextStyle(color: Colors.white)),
+                  if (isTyping || onlineUsers.contains(widget.toUserId))
+                    Text(
+                      isTyping
+                          ? "typing..."
+                          : onlineUsers.contains(widget.toUserId)
+                          ? "online"
+                          : "",
+                      style: TextStyle(color: Colors.white70, fontSize: 14),
+                    ),
+                ],
+              ),
+            ],
+          ),
+          actions: [
+            IconButton(
+              onPressed: () async {
+                final result = await Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => DisappearingMessagesScreen(
+                      selectedTime: selectedDisappearTime,
+                      toUserId: widget.toUserId,
+                      onSelected: (newTime) {
+                        setState(() {
+                          selectedDisappearTime = newTime;
+                        });
+                      },
+                    ),
                   ),
-              ],
+                );
+                if (result == true) {
+                  await Provider.of<ChatHistoryProvider>(
+                    context,
+                    listen: false,
+                  ).fetchChatHistory(
+                    context: context,
+                    toUserId: widget.toUserId,
+                  );
+                  chatHubService.hubConnection.on(
+                    "DisappearingSettingChanged",
+                    (args) async {
+                      await handleDisappearSettingChanged(args);
+                    },
+                  );
+                }
+              },
+              icon: Icon(Icons.timer),
+            ),
+            IconButton(
+              icon: Icon(Icons.call, color: Colors.white),
+              onPressed: () {
+                _startCall();
+              },
             ),
           ],
-        ),
-        actions: [
-          IconButton(
-            onPressed: () async {
-              final result = await Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (_) => DisappearingMessagesScreen(
-                    selectedTime: selectedDisappearTime,
-                    toUserId: widget.toUserId,
-                    onSelected: (newTime) {
-                      setState(() {
-                        selectedDisappearTime = newTime;
-                      });
-                    },
-                  ),
-                ),
-              );
-              if (result == true) {
-                await Provider.of<ChatHistoryProvider>(
+          /*bottom: PreferredSize(
+            preferredSize: Size(double.infinity, 70),
+            child: ListTile(
+              title: Text(
+                "Disappearing Messages",
+                style: TextStyle(color: AppColor.white),
+              ),
+              subtitle: Text(
+                selectedDisappearTime.label,
+                style: TextStyle(color: AppColor.white),
+              ),
+              trailing: Icon(Icons.timer, color: Colors.white),
+              onTap: () async {
+                final result = await Navigator.push(
                   context,
-                  listen: false,
-                ).fetchChatHistory(context: context, toUserId: widget.toUserId);
-                chatHubService.hubConnection.on("DisappearingSettingChanged", (
-                  args,
-                ) async {
-                  await handleDisappearSettingChanged(args);
-                });
-              }
-            },
-            icon: Icon(Icons.timer),
-          ),
-          IconButton(
-            icon: Icon(Icons.call, color: Colors.white),
-            onPressed: () {
-              _startCall();
-            },
-          ),
-        ],
-        /*bottom: PreferredSize(
-          preferredSize: Size(double.infinity, 70),
-          child: ListTile(
-            title: Text(
-              "Disappearing Messages",
-              style: TextStyle(color: AppColor.white),
-            ),
-            subtitle: Text(
-              selectedDisappearTime.label,
-              style: TextStyle(color: AppColor.white),
-            ),
-            trailing: Icon(Icons.timer, color: Colors.white),
-            onTap: () async {
-              final result = await Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (_) => DisappearingMessagesScreen(
-                    selectedTime: selectedDisappearTime,
-                    onSelected: (newTime) {
-                      selectedDisappearTime = newTime;
-                    },
+                  MaterialPageRoute(
+                    builder: (_) => DisappearingMessagesScreen(
+                      selectedTime: selectedDisappearTime,
+                      onSelected: (newTime) {
+                        selectedDisappearTime = newTime;
+                      },
+                    ),
                   ),
-                ),
-              );
-              if (mounted)
-                setState(() {
-                  selectedDisappearTime;
-                });
-            },
-          ),
-        ),*/
-      ),
-      body: Column(
-        children: [
-          Expanded(child: _buildMessageList()),
-          WhatsAppInputBar(
-            controller: _messageController,
-            onChanged: (text) {
-              if (text.isNotEmpty) {
-                chatHubService.hubConnection.invoke(
-                  'Typing',
-                  args: [widget.toUserId],
                 );
-              }
-            },
-            onSend: () => sendMessage(widget.toUserId, _messageController.text),
-          ),
-          SizedBox(height: 10),
-        ],
+                if (mounted)
+                  setState(() {
+                    selectedDisappearTime;
+                  });
+              },
+            ),
+          ),*/
+        ),
+        body: Column(
+          children: [
+            Expanded(child: _buildMessageList()),
+            WhatsAppInputBar(
+              controller: _messageController,
+              onChanged: (text) {
+                if (text.isNotEmpty) {
+                  chatHubService.hubConnection.invoke(
+                    'Typing',
+                    args: [widget.toUserId],
+                  );
+                }
+              },
+              onSend: () =>
+                  sendMessage(widget.toUserId, _messageController.text),
+            ),
+            SizedBox(height: 10),
+          ],
+        ),
       ),
     );
   }

@@ -39,39 +39,46 @@ class _UserHomeScreenState extends State<ChatScreen> {
     if (mounted)
       setState(() {
         // Receive Message
-        chatHubService.hubConnection.on('ReceiveMessage', (arguments) {
-          final fromUserId = arguments?[0];
-          final message = arguments?[1];
-
-          if (fromUserId == null || message == null) return;
-
-          Provider.of<ChatProvider>(
-            context,
-            listen: false,
-          ).fetchChatSummary(context: context);
-          log("🗯 Chat Screen Count");
-        });
-
+        receivedMessage();
         // Online - Offline
-        chatHubService.hubConnection.on("UserOnlineStatusChanged", (args) {
-          final userId = args?[0] as String;
-          final isOnline = args?[1] as bool;
-
-          if (isOnline) {
-            onlineUsers.add(userId);
-          } else {
-            onlineUsers.remove(userId);
-          }
-
-          Provider.of<ChatProvider>(
-            context,
-            listen: false,
-          ).fetchChatSummary(context: context);
-
-          log("🗯 Chat Screen User Online");
-        });
+        onlineOfflineUser();
       });
     super.initState();
+  }
+
+  void receivedMessage() {
+    chatHubService.hubConnection.on('ReceiveMessage', (arguments) {
+      final fromUserId = arguments?[0];
+      final message = arguments?[1];
+
+      if (fromUserId == null || message == null) return;
+
+      Provider.of<ChatProvider>(
+        context,
+        listen: false,
+      ).fetchChatSummary(context: context);
+      log("🗯 Chat Screen Count");
+    });
+  }
+
+  void onlineOfflineUser() {
+    chatHubService.hubConnection.on("UserOnlineStatusChanged", (args) {
+      final userId = args?[0] as String;
+      final isOnline = args?[1] as bool;
+
+      if (isOnline) {
+        onlineUsers.add(userId);
+      } else {
+        onlineUsers.remove(userId);
+      }
+
+      Provider.of<ChatProvider>(
+        context,
+        listen: false,
+      ).fetchChatSummary(context: context);
+
+      log("🗯 Chat Screen User Online");
+    });
   }
 
   Map<String, String> getFormattedDateAndTime(String apiDateTimeString) {
@@ -211,9 +218,9 @@ class _UserHomeScreenState extends State<ChatScreen> {
                                   ),
                               ],
                             ),
-                            onTap: () {
+                            onTap: () async {
                               FocusManager.instance.primaryFocus?.unfocus();
-                              Navigator.push(
+                              final result = await Navigator.push(
                                 context,
                                 MaterialPageRoute(
                                   builder: (context) => ChatDetailsScreen(
@@ -222,12 +229,18 @@ class _UserHomeScreenState extends State<ChatScreen> {
                                     name: chatUser.userName ?? "",
                                   ),
                                 ),
-                              ).then((value) {
-                                Provider.of<ChatProvider>(
+                              );
+                              if (result == true) {
+                                await Provider.of<ChatProvider>(
                                   context,
                                   listen: false,
                                 ).fetchChatSummary(context: context);
-                              });
+                                if (mounted)
+                                  setState(() {
+                                    receivedMessage();
+                                    onlineOfflineUser();
+                                  });
+                              }
                             },
                           );
                         },
