@@ -1,8 +1,10 @@
 import 'package:chat_app/app/core/constants/app_color.dart';
 import 'package:chat_app/app/core/constants/app_variable.dart';
+import 'package:chat_app/app/core/services/firebase_services.dart';
 import 'package:chat_app/app/modules/user/provider/user_provider.dart';
 import 'package:chat_app/app/modules/user/views/chat_details_screen.dart';
 import 'package:chat_app/app/widgets/common_button.dart';
+import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -23,9 +25,30 @@ class _UserScreenState extends State<UserScreen> {
         context,
         listen: false,
       ).fetchUser(context: context);
+
+      // 1. Foreground message
+      FirebaseMessaging.onMessage.listen((message) {
+        showCallNotification(message);
+      });
+
+      // 2. App in background & user taps notification
+      FirebaseMessaging.onMessageOpenedApp.listen((message) {
+        showCallNotification(message);
+      });
+
+      // 3. App was terminated and opened via notification
+      checkInitialMessage();
     });
     context.read<UserProvider>().setLoadingAfterBuild(true);
     super.initState();
+  }
+
+  Future<void> checkInitialMessage() async {
+    RemoteMessage? initialMessage = await FirebaseMessaging.instance
+        .getInitialMessage();
+    if (initialMessage?.notification != null) {
+      showCallNotification(initialMessage!);
+    }
   }
 
   @override

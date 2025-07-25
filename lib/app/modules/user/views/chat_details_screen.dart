@@ -458,7 +458,7 @@ class _ChatDetailsScreenState extends State<ChatDetailsScreen> {
     log("📞 Start Call");
 
     // This is the crucial navigation for the calling side
-    Navigator.push(
+    final result = await Navigator.push(
       context,
       MaterialPageRoute(
         builder: (_) => VoiceCallScreen(
@@ -471,10 +471,19 @@ class _ChatDetailsScreenState extends State<ChatDetailsScreen> {
           onAnswerCall: () {},
         ),
       ),
-    ).then((value) {
-      _initRenderers();
-      _createPeerConnection();
-    });
+    );
+
+    if (result == true) {
+      _remoteRenderer.dispose();
+      _localRenderer.dispose();
+      _localStream?.dispose();
+      _peerConnection?.dispose();
+
+      Future.delayed(Duration(seconds: 2)).then((value) {
+        _initRenderers();
+        _createPeerConnection();
+      });
+    }
 
     await chatHubService.hubConnection.invoke(
       'SendOffer',

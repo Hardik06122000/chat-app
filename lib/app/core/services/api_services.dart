@@ -10,7 +10,7 @@ import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 
 // Local
-String URL = "https://5970b1b35068.ngrok-free.app/api/";
+String URL = "https://6a5bb073ed39.ngrok-free.app/api/";
 
 Future<http.Response?> apiCall({
   required String? endpoint,

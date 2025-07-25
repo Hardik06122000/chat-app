@@ -105,8 +105,8 @@ class AdminChatHistoryProvider extends ChangeNotifier {
       final response = await apiCall(
         context: context,
         endpoint: ApiConst.editAdminUserChat,
-        queryParameter: "messageId=${messageId}",
-        Object: {"message": message},
+        urlParameter: messageId,
+        queryParameter: "newText=${message}",
         isPut: true,
       );
 
