@@ -38,10 +38,10 @@ class _DisappearingMessagesScreenState
         context: context,
         toUserId: widget.toUserId,
       );
-
-      setState(() {
-        _currentSelection = DisappearTime.values[provider.days];
-      });
+      if (mounted)
+        setState(() {
+          _currentSelection = DisappearTime.values[provider.days];
+        });
     });
   }
 
@@ -82,14 +82,15 @@ class _DisappearingMessagesScreenState
               groupValue: _currentSelection,
               onChanged: (value) {
                 if (value != null) {
-                  setState(() {
-                    _currentSelection = value;
-                    provider.updateDisappearSetting(
-                      context: context,
-                      toUserId: widget.toUserId,
-                      expiryDays: _currentSelection.index,
-                    );
-                  });
+                  if (mounted)
+                    setState(() {
+                      _currentSelection = value;
+                      provider.updateDisappearSetting(
+                        context: context,
+                        toUserId: widget.toUserId,
+                        expiryDays: _currentSelection.index,
+                      );
+                    });
                   widget.onSelected(value);
                 }
               },

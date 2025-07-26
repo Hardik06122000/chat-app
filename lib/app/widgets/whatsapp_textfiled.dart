@@ -30,7 +30,7 @@ class _WhatsAppInputBarState extends State<WhatsAppInputBar> {
     } else {
       _focusNode.unfocus();
     }
-    setState(() => _showEmojiPicker = !_showEmojiPicker);
+    if (mounted) setState(() => _showEmojiPicker = !_showEmojiPicker);
     FocusManager.instance.primaryFocus!.unfocus();
   }
 
@@ -79,7 +79,7 @@ class _WhatsAppInputBarState extends State<WhatsAppInputBar> {
                   icon: Icon(item["icon"], size: 26, color: AppColor.white),
                   onPressed: () {
                     print("Clicked: ${item["label"]}");
-                    setState(() => _showAttachmentOptions = false);
+                    if (mounted) setState(() => _showAttachmentOptions = false);
                   },
                 ),
               ),
@@ -131,7 +131,7 @@ class _WhatsAppInputBarState extends State<WhatsAppInputBar> {
                             border: InputBorder.none,
                           ),
                           onChanged: (value) {
-                            setState(() {}); // for isTyping
+                            if (mounted) setState(() {}); // for isTyping
                             if (widget.onChanged != null) {
                               widget.onChanged!(value); // ✅ emit changes
                             }
@@ -171,7 +171,7 @@ class _WhatsAppInputBarState extends State<WhatsAppInputBar> {
                 widget.controller.selection = TextSelection.fromPosition(
                   TextPosition(offset: widget.controller.text.length),
                 );
-                setState(() {});
+                if (mounted) setState(() {});
               },
               config: Config(
                 height: 256,

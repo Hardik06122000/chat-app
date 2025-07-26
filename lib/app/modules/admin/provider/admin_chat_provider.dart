@@ -152,8 +152,10 @@ class AdminChatHistoryProvider extends ChangeNotifier {
 
         if (deleteAdminUserChatResponse.status == 200 &&
             deleteAdminUserChatResponse.isSuccess!) {
-          log(
-            "Delete Admin Message Chat ${deleteAdminUserChatResponse.message}",
+          showSnackBar(
+            context: context,
+            isSuccess: true,
+            message: deleteAdminUserChatResponse.message ?? "",
           );
         } else {
           showSnackBar(

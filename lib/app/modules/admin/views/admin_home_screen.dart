@@ -188,6 +188,7 @@ class _AgentHomeScreenState extends State<AgentHomeScreen> {
                                                 userID: userId!,
                                               );
                                             });
+                                        Navigator.pop(context);
                                       },
                                       child: Text(
                                         "Yes",

@@ -96,18 +96,18 @@ class _ChatDetailsScreenState extends State<ChatDetailsScreen> {
 
       if (fromUserId == null || message == null) return;
       final provider = Provider.of<ChatHistoryProvider>(context, listen: false);
-
-      setState(() {
-        provider.getChatHistoryList.insert(
-          0,
-          Messages(
-            toUserId: userId,
-            fromUserId: fromUserId.toString(),
-            message: message.toString(),
-            sentAt: DateTime.now().toIso8601String(),
-          ),
-        );
-      });
+      if (mounted)
+        setState(() {
+          provider.getChatHistoryList.insert(
+            0,
+            Messages(
+              toUserId: userId,
+              fromUserId: fromUserId.toString(),
+              message: message.toString(),
+              sentAt: DateTime.now().toIso8601String(),
+            ),
+          );
+        });
 
       log('ReceiveMessage Success and Summary call sucess');
       _scrollController.animateTo(
@@ -121,16 +121,18 @@ class _ChatDetailsScreenState extends State<ChatDetailsScreen> {
     chatHubService.hubConnection.on('UserTyping', (arguments) {
       final fromUserId = arguments?[0];
       if (fromUserId == widget.toUserId) {
-        setState(() {
-          isTyping = true;
-        });
+        if (mounted)
+          setState(() {
+            isTyping = true;
+          });
 
         // Reset typing after timeout
         _typingTimer?.cancel();
         _typingTimer = Timer(Duration(seconds: 2), () {
-          setState(() {
-            isTyping = false;
-          });
+          if (mounted)
+            setState(() {
+              isTyping = false;
+            });
         });
       }
     });
@@ -373,7 +375,7 @@ class _ChatDetailsScreenState extends State<ChatDetailsScreen> {
         duration: Duration(milliseconds: 300),
         curve: Curves.easeOut,
       );
-      setState(() {});
+      if (mounted) setState(() {});
     } catch (e) {
       log('SendMessage error: $e');
     }
@@ -537,6 +539,8 @@ class _ChatDetailsScreenState extends State<ChatDetailsScreen> {
     if (mounted && Navigator.canPop(context)) {
       Navigator.pop(context);
     }
+    _initRenderers();
+    _createPeerConnection();
   }
 
   Future<bool> _handleBack() async {
@@ -596,9 +600,10 @@ class _ChatDetailsScreenState extends State<ChatDetailsScreen> {
                       selectedTime: selectedDisappearTime,
                       toUserId: widget.toUserId,
                       onSelected: (newTime) {
-                        setState(() {
-                          selectedDisappearTime = newTime;
-                        });
+                        if (mounted)
+                          setState(() {
+                            selectedDisappearTime = newTime;
+                          });
                       },
                     ),
                   ),
@@ -628,37 +633,6 @@ class _ChatDetailsScreenState extends State<ChatDetailsScreen> {
               },
             ),
           ],
-          /*bottom: PreferredSize(
-            preferredSize: Size(double.infinity, 70),
-            child: ListTile(
-              title: Text(
-                "Disappearing Messages",
-                style: TextStyle(color: AppColor.white),
-              ),
-              subtitle: Text(
-                selectedDisappearTime.label,
-                style: TextStyle(color: AppColor.white),
-              ),
-              trailing: Icon(Icons.timer, color: Colors.white),
-              onTap: () async {
-                final result = await Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (_) => DisappearingMessagesScreen(
-                      selectedTime: selectedDisappearTime,
-                      onSelected: (newTime) {
-                        selectedDisappearTime = newTime;
-                      },
-                    ),
-                  ),
-                );
-                if (mounted)
-                  setState(() {
-                    selectedDisappearTime;
-                  });
-              },
-            ),
-          ),*/
         ),
         body: Column(
           children: [
@@ -801,74 +775,4 @@ class _ChatDetailsScreenState extends State<ChatDetailsScreen> {
       },
     );
   }
-
-  /* void _showIncomingCallDialog() {
-    showDialog(
-      context: context,
-      barrierDismissible: false,
-      builder: (_) => AlertDialog(
-        title: Text("Incoming Call"),
-        actions: [
-          TextButton(
-            onPressed: () {
-              Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (_) => VoiceCallScreen(
-                    userName: widget.name,
-                    userImage: "",
-                    localStream: _localStream,
-                    initialState: CallState.connected,
-                    onEndCall: _endCall,
-                    onAnswerCall: () async {
-                      // Trigger Offer/Answer logic
-                      if (_pendingOffer == null) return;
-
-                      await _createPeerConnection();
-                      _localStream = await navigator.mediaDevices.getUserMedia({
-                        'audio': true,
-                        'video': false,
-                      });
-
-                      _localStream!.getTracks().forEach((track) {
-                        _peerConnection?.addTrack(track, _localStream!);
-                      });
-
-                      final offerMap = jsonDecode(_pendingOffer!);
-                      final offer = RTCSessionDescription(
-                        offerMap['sdp'],
-                        offerMap['type'],
-                      );
-                      await _peerConnection?.setRemoteDescription(offer);
-
-                      final answer = await _peerConnection?.createAnswer();
-                      await _peerConnection?.setLocalDescription(answer!);
-
-                      await chatHubService.hubConnection.invoke(
-                        'SendAnswer',
-                        args: [widget.toUserId, jsonEncode(answer?.toMap())],
-                      );
-
-                      log("📞 Answer sent after accept");
-                    },
-                  ),
-                ),
-              );
-            },
-            child: Text("Accept"),
-          ),
-          TextButton(
-            onPressed: () {
-              Navigator.pop(context);
-              chatHubService.hubConnection.invoke(
-                'EndCall',
-                args: [widget.toUserId],
-              );
-            },
-            child: Text("Reject"),
-          ),
-        ],
-      ),
-    );
-  }*/
 }

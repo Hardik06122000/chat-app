@@ -137,9 +137,10 @@ class _UserScreenState extends State<UserScreen> {
       child: TextField(
         controller: searchController,
         onChanged: (value) {
-          setState(() {
-            searchQuery = value;
-          });
+          if (mounted)
+            setState(() {
+              searchQuery = value;
+            });
         },
         decoration: InputDecoration(
           hintText: "Search name",

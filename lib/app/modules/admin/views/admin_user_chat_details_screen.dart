@@ -109,62 +109,84 @@ class _AdminChatDetailsScreenState extends State<AdminChatDetailsScreen> {
             final isCurrentUser = msg.fromUserId == currentUserId;
 
             return GestureDetector(
-              onLongPress: () {
-                showDialog(
-                  context: context,
-                  builder: (_) => AlertDialog(
-                    title: Text("Edit or Delete"),
-                    actions: [
-                      TextButton(
-                        onPressed: () {
-                          Provider.of<AdminChatHistoryProvider>(
-                            context,
-                            listen: false,
-                          ).deleteAdminUserChat(
-                            context: context,
-                            messageId: msg.id ?? "",
-                          );
-                          Navigator.pop(context);
-                        },
-                        child: Text("Delete"),
-                      ),
-                      TextButton(
-                        onPressed: () {
-                          Navigator.pop(context);
-                          showDialog(
-                            context: context,
-                            builder: (_) {
-                              TextEditingController _editController =
-                                  TextEditingController(text: msg.message);
-                              return AlertDialog(
-                                title: Text("Edit Message"),
-                                content: TextField(controller: _editController),
-                                actions: [
-                                  TextButton(
-                                    onPressed: () {
-                                      Provider.of<AdminChatHistoryProvider>(
-                                        context,
-                                        listen: false,
-                                      ).editAdminUserChat(
-                                        context: context,
-                                        messageId: msg.id ?? "",
-                                        message: _editController.text,
-                                      );
-                                      Navigator.pop(context);
-                                    },
-                                    child: Text("Save"),
-                                  ),
-                                ],
-                              );
-                            },
-                          );
-                        },
-                        child: Text("Edit"),
-                      ),
-                    ],
-                  ),
-                );
-              },
+              onLongPress: msg.isDeleted!
+                  ? null
+                  : () {
+                      showDialog(
+                        context: context,
+                        builder: (_) => AlertDialog(
+                          title: Text("Edit or Delete"),
+                          actions: [
+                            TextButton(
+                              onPressed: () {
+                                Provider.of<AdminChatHistoryProvider>(
+                                  context,
+                                  listen: false,
+                                ).deleteAdminUserChat(
+                                  context: context,
+                                  messageId: msg.id ?? "",
+                                );
+                                Navigator.pop(context);
+                                Provider.of<AdminChatHistoryProvider>(
+                                  context,
+                                  listen: false,
+                                ).fetchAdminChatHistory(
+                                  context: context,
+                                  fromUserId: widget.fromUserId,
+                                  toUserId: widget.toUserId,
+                                );
+                              },
+                              child: Text("Delete"),
+                            ),
+                            TextButton(
+                              onPressed: () {
+                                Navigator.pop(context);
+                                showDialog(
+                                  context: context,
+                                  builder: (_) {
+                                    TextEditingController _editController =
+                                        TextEditingController(
+                                          text: msg.message,
+                                        );
+                                    return AlertDialog(
+                                      title: Text("Edit Message"),
+                                      content: TextField(
+                                        controller: _editController,
+                                      ),
+                                      actions: [
+                                        TextButton(
+                                          onPressed: () {
+                                            Provider.of<
+                                                  AdminChatHistoryProvider
+                                                >(context, listen: false)
+                                                .editAdminUserChat(
+                                                  context: context,
+                                                  messageId: msg.id ?? "",
+                                                  message: _editController.text,
+                                                );
+                                            Navigator.pop(context);
+                                            Provider.of<
+                                                  AdminChatHistoryProvider
+                                                >(context, listen: false)
+                                                .fetchAdminChatHistory(
+                                                  context: context,
+                                                  fromUserId: widget.fromUserId,
+                                                  toUserId: widget.toUserId,
+                                                );
+                                          },
+                                          child: Text("Save"),
+                                        ),
+                                      ],
+                                    );
+                                  },
+                                );
+                              },
+                              child: Text("Edit"),
+                            ),
+                          ],
+                        ),
+                      );
+                    },
               child: Align(
                 alignment: isCurrentUser
                     ? Alignment.centerRight
@@ -173,7 +195,9 @@ class _AdminChatDetailsScreenState extends State<AdminChatDetailsScreen> {
                   margin: EdgeInsets.symmetric(vertical: 4, horizontal: 8),
                   padding: EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                   decoration: BoxDecoration(
-                    color: isCurrentUser
+                    color: msg.isDeleted!
+                        ? AppColor.red
+                        : isCurrentUser
                         ? AppColor.primaryColor
                         : AppColor.white,
                     borderRadius: BorderRadius.only(
@@ -192,7 +216,9 @@ class _AdminChatDetailsScreenState extends State<AdminChatDetailsScreen> {
                         msg.message ?? "",
                         style: TextStyle(
                           fontSize: 16,
-                          color: isCurrentUser
+                          color: msg.isDeleted!
+                              ? AppColor.white
+                              : isCurrentUser
                               ? AppColor.white
                               : AppColor.black,
                         ),
@@ -202,7 +228,9 @@ class _AdminChatDetailsScreenState extends State<AdminChatDetailsScreen> {
                         "${DateFormat('h:mm a').format(DateTime.parse(msg.sentAt ?? "").add(Duration(hours: 5, minutes: 30)))}",
                         style: TextStyle(
                           fontSize: 11,
-                          color: isCurrentUser
+                          color: msg.isDeleted!
+                              ? AppColor.white
+                              : isCurrentUser
                               ? AppColor.white
                               : AppColor.black,
                         ),
