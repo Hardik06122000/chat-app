@@ -18,7 +18,11 @@ class ChatScreen extends StatefulWidget {
   State<ChatScreen> createState() => _UserHomeScreenState();
 }
 
-class _UserHomeScreenState extends State<ChatScreen> {
+class _UserHomeScreenState extends State<ChatScreen>
+    with AutomaticKeepAliveClientMixin {
+  @override
+  bool get wantKeepAlive => true;
+
   ChatHubService chatHubService = ChatHubService();
 
   final Set<String> onlineUsers = {};
@@ -47,6 +51,7 @@ class _UserHomeScreenState extends State<ChatScreen> {
   }
 
   void receivedMessage() {
+    chatHubService.hubConnection.off('ReceiveMessage');
     chatHubService.hubConnection.on('ReceiveMessage', (arguments) {
       final fromUserId = arguments?[0];
       final message = arguments?[1];
@@ -62,6 +67,7 @@ class _UserHomeScreenState extends State<ChatScreen> {
   }
 
   void onlineOfflineUser() {
+    chatHubService.hubConnection.off('UserOnlineStatusChanged');
     chatHubService.hubConnection.on("UserOnlineStatusChanged", (args) {
       final userId = args?[0] as String;
       final isOnline = args?[1] as bool;
@@ -104,6 +110,7 @@ class _UserHomeScreenState extends State<ChatScreen> {
 
   @override
   Widget build(BuildContext context) {
+    super.build(context);
     return Scaffold(
       appBar: AppBar(
         backgroundColor: AppColor.primaryColor,
@@ -236,11 +243,9 @@ class _UserHomeScreenState extends State<ChatScreen> {
                                   context,
                                   listen: false,
                                 ).fetchChatSummary(context: context);
-                                if (mounted)
-                                  setState(() {
-                                    receivedMessage();
-                                    onlineOfflineUser();
-                                  });
+
+                                receivedMessage();
+                                onlineOfflineUser();
                               }
                             },
                           );
@@ -253,17 +258,27 @@ class _UserHomeScreenState extends State<ChatScreen> {
       ),
       floatingActionButton: FloatingActionButton(
         backgroundColor: AppColor.primaryColor,
-        onPressed: () {
+        onPressed: () async {
           FocusManager.instance.primaryFocus?.unfocus();
-          Navigator.push(
-            context,
-            MaterialPageRoute(builder: (context) => UserScreen()),
-          ).then((value) {
-            Provider.of<ChatProvider>(
+          final result =
+              await Navigator.push(
+                context,
+                MaterialPageRoute(builder: (context) => UserScreen()),
+              ).then((value) {
+                Provider.of<ChatProvider>(
+                  context,
+                  listen: false,
+                ).fetchChatSummary(context: context);
+              });
+          if (result == true) {
+            await Provider.of<ChatProvider>(
               context,
               listen: false,
             ).fetchChatSummary(context: context);
-          });
+
+            receivedMessage();
+            onlineOfflineUser();
+          }
         },
         child: Icon(Icons.add, color: AppColor.white),
       ),
