@@ -348,13 +348,9 @@ class _ChatDetailsScreenState extends State<ChatDetailsScreen> {
         await chatHubService.hubConnection.start();
       }
 
-      // final expireAt = selectedDisappearTime != DisappearTime.none
-      //     ? DateTime.now().add(selectedDisappearTime.duration).toIso8601String()
-      //     : null;
-
       await chatHubService.hubConnection.invoke(
         'SendMessage',
-        args: [toUserId, message /*expireAt*/],
+        args: [toUserId, message],
       );
 
       final provider = Provider.of<ChatHistoryProvider>(context, listen: false);
@@ -677,52 +673,58 @@ class _ChatDetailsScreenState extends State<ChatDetailsScreen> {
             final isCurrentUser = msg.fromUserId == currentUserId;
 
             return GestureDetector(
-              onLongPress: () {
-                showDialog(
-                  context: context,
-                  builder: (_) => AlertDialog(
-                    title: Text("Edit or Delete"),
-                    actions: [
-                      TextButton(
-                        onPressed: () {
-                          deleteMessage(msg.id!);
-                          Navigator.pop(context);
-                        },
-                        child: Text("Delete"),
-                      ),
-                      TextButton(
-                        onPressed: () {
-                          Navigator.pop(context);
-                          showDialog(
-                            context: context,
-                            builder: (_) {
-                              TextEditingController _editController =
-                                  TextEditingController(text: msg.message);
-                              return AlertDialog(
-                                title: Text("Edit Message"),
-                                content: TextField(controller: _editController),
-                                actions: [
-                                  TextButton(
-                                    onPressed: () {
-                                      editMessage(
-                                        msg.id!,
-                                        _editController.text,
-                                      );
-                                      Navigator.pop(context);
-                                    },
-                                    child: Text("Save"),
-                                  ),
-                                ],
-                              );
-                            },
-                          );
-                        },
-                        child: Text("Edit"),
-                      ),
-                    ],
-                  ),
-                );
-              },
+              onLongPress: isCurrentUser
+                  ? () {
+                      showDialog(
+                        context: context,
+                        builder: (_) => AlertDialog(
+                          title: Text("Edit or Delete"),
+                          actions: [
+                            TextButton(
+                              onPressed: () {
+                                deleteMessage(msg.id!);
+                                Navigator.pop(context);
+                              },
+                              child: Text("Delete"),
+                            ),
+                            TextButton(
+                              onPressed: () {
+                                Navigator.pop(context);
+                                showDialog(
+                                  context: context,
+                                  builder: (_) {
+                                    TextEditingController _editController =
+                                        TextEditingController(
+                                          text: msg.message,
+                                        );
+                                    return AlertDialog(
+                                      title: Text("Edit Message"),
+                                      content: TextField(
+                                        controller: _editController,
+                                      ),
+                                      actions: [
+                                        TextButton(
+                                          onPressed: () {
+                                            editMessage(
+                                              msg.id!,
+                                              _editController.text,
+                                            );
+                                            Navigator.pop(context);
+                                          },
+                                          child: Text("Save"),
+                                        ),
+                                      ],
+                                    );
+                                  },
+                                );
+                              },
+                              child: Text("Edit"),
+                            ),
+                          ],
+                        ),
+                      );
+                    }
+                  : null,
               child: Align(
                 alignment: isCurrentUser
                     ? Alignment.centerRight
