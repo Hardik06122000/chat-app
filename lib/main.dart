@@ -1,5 +1,4 @@
 import 'dart:developer';
-import 'dart:io';
 
 import 'package:chat_app/app/core/constants/app_variable.dart';
 import 'package:chat_app/app/core/preferences/shared_data.dart';
@@ -17,7 +16,7 @@ import 'package:permission_handler/permission_handler.dart';
 import 'package:provider/provider.dart';
 
 void main() async {
-  HttpOverrides.global = MyHttpOverrides();
+  // HttpOverrides.global = MyHttpOverrides();
   WidgetsFlutterBinding.ensureInitialized();
   await Firebase.initializeApp();
   TokenStorage.deleteToken();
@@ -70,23 +69,23 @@ class MyApp extends StatelessWidget {
   }
 }
 
-class MyHttpOverrides extends HttpOverrides {
-  @override
-  HttpClient createHttpClient(SecurityContext? context) {
-    final client = super.createHttpClient(context);
+// class MyHttpOverrides extends HttpOverrides {
+//   @override
+//   HttpClient createHttpClient(SecurityContext? context) {
+//     final client = super.createHttpClient(context);
 
-    client.badCertificateCallback =
-        (X509Certificate cert, String host, int port) {
-          // 📍 This is a good location to add logs!
-          print("🔒 Certificate received for $host:$port");
-          print("    Subject: ${cert.subject}");
-          print("    Valid from: ${cert.startValidity}");
-          print("    Valid to  : ${cert.endValidity}");
+//     client.badCertificateCallback =
+//         (X509Certificate cert, String host, int port) {
+//           // 📍 This is a good location to add logs!
+//           print("🔒 Certificate received for $host:$port");
+//           print("    Subject: ${cert.subject}");
+//           print("    Valid from: ${cert.startValidity}");
+//           print("    Valid to  : ${cert.endValidity}");
 
-          // ⚠️ Always return false in production!
-          return true;
-        };
+//           // ⚠️ Always return false in production!
+//           return true;
+//         };
 
-    return client;
-  }
-}
+//     return client;
+//   }
+// }

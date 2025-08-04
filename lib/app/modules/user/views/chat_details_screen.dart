@@ -748,6 +748,40 @@ class _ChatDetailsScreenState extends State<ChatDetailsScreen> {
                         ? CrossAxisAlignment.end
                         : CrossAxisAlignment.start,
                     children: [
+                      // msg.type == "image"
+                      //     ? ClipRRect(
+                      //   borderRadius: BorderRadius.circular(12),
+                      //   child: Image.network(
+                      //     msg.message ?? "",
+                      //     width: 200,
+                      //     height: 200,
+                      //     fit: BoxFit.cover,
+                      //     errorBuilder: (_, __, ___) => Icon(Icons.broken_image),
+                      //   ),
+                      // )
+                      //     : msg.type == "document"
+                      //     ?
+                      // Row(
+                      //   mainAxisSize: MainAxisSize.min,
+                      //   children: [
+                      //     Icon(
+                      //       Icons.insert_drive_file,
+                      //       color: isCurrentUser ? Colors.white : Colors.black,
+                      //     ),
+                      //     const SizedBox(width: 8),
+                      //     Flexible(
+                      //       child: Text(
+                      //         msg.message?.split('/').last ?? 'Document',
+                      //         style: TextStyle(
+                      //           color: isCurrentUser
+                      //               ? Colors.white
+                      //               : Colors.black,
+                      //           decoration: TextDecoration.underline,
+                      //         ),
+                      //       ),
+                      //     ),
+                      //   ],
+                      // ),
                       Text(
                         msg.message ?? "",
                         style: TextStyle(

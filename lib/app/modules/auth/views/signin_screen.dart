@@ -2,7 +2,6 @@ import 'dart:developer';
 
 import 'package:chat_app/app/core/constants/app_color.dart';
 import 'package:chat_app/app/core/constants/app_string.dart';
-import 'package:chat_app/app/core/services/device_info_services.dart';
 import 'package:chat_app/app/core/utils/utilsz.dart';
 import 'package:chat_app/app/modules/auth/provider/auth_provider.dart';
 import 'package:chat_app/app/data/responsive_page.dart';
@@ -31,7 +30,7 @@ class _SignInScreenState extends State<SignInScreen> {
   @override
   void initState() {
     _loadCredentials();
-    fetchDeviceInfo();
+    // fetchDeviceInfo();
     super.initState();
   }
 
@@ -69,10 +68,10 @@ class _SignInScreenState extends State<SignInScreen> {
     }
   }
 
-  void fetchDeviceInfo() async {
-    final deviceData = await getDeviceDetails();
-    log("Device Info: $deviceData");
-  }
+  // void fetchDeviceInfo() async {
+  //   final deviceData = await getDeviceDetails();
+  //   log("Device Info: $deviceData");
+  // }
 
   void _onSignIn() async {
     if (_formKey.currentState!.validate()) {

@@ -1,7 +1,13 @@
+import 'dart:developer';
+import 'dart:io';
+
 import 'package:chat_app/app/core/constants/app_color.dart';
+import 'package:chat_app/app/widgets/common_snackbar.dart';
 import 'package:emoji_picker_flutter/emoji_picker_flutter.dart';
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/foundation.dart' as foundation;
 import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
 
 class WhatsAppInputBar extends StatefulWidget {
   final TextEditingController controller;
@@ -31,16 +37,62 @@ class _WhatsAppInputBarState extends State<WhatsAppInputBar> {
       _focusNode.unfocus();
     }
     if (mounted) setState(() => _showEmojiPicker = !_showEmojiPicker);
+    _showAttachmentOptions = false;
     FocusManager.instance.primaryFocus!.unfocus();
   }
 
-  // void _toggleAttachmentOptions() {
-  //   setState(() {
-  //     _showAttachmentOptions = !_showAttachmentOptions;
-  //     _showEmojiPicker = false;
-  //     _focusNode.unfocus();
-  //   });
-  // }
+  void _toggleAttachmentOptions() {
+    setState(() {
+      _showAttachmentOptions = !_showAttachmentOptions;
+      _showEmojiPicker = false;
+      _focusNode.unfocus();
+    });
+  }
+
+  Future<void> _pickImageFromCamera() async {
+    final picked = await ImagePicker().pickImage(source: ImageSource.camera);
+    if (picked != null) {
+      log("Picked camera image: ${picked.path}");
+      _sendAttachment(picked.path, "image");
+    }
+  }
+
+  Future<void> _pickImageFromGallery() async {
+    final picked = await ImagePicker().pickImage(source: ImageSource.gallery);
+    if (picked != null) {
+      log("Picked gallery image: ${picked.path}");
+      _sendAttachment(picked.path, "image");
+    }
+  }
+
+  Future<void> _pickDocument() async {
+    final picked = await FilePicker.platform.pickFiles(
+      withData: false,
+      withReadStream: true,
+      allowMultiple: false,
+      type: FileType.custom,
+      allowedExtensions: ['pdf', 'doc', 'docx', 'xls', 'xlsx'],
+    );
+
+    if (picked != null && picked.files.isNotEmpty) {
+      final file = File(picked.files.single.path!);
+      final fileSizeInMB = await file.length() / (1024 * 1024);
+
+      if (fileSizeInMB > 100) {
+        showSnackBar(context: context, message: "File size must be ≤ 100 MB");
+        return;
+      }
+
+      log("Picked document: ${picked.files.single.path}");
+      _sendAttachment(picked.files.single.path!, "document");
+    }
+  }
+
+  void _sendAttachment(String filePath, String type) {
+    // 🔁 Replace this with actual upload/send logic
+    print("Send $type from: $filePath");
+    // You can emit this file to your backend via SignalR or HTTP
+  }
 
   @override
   void dispose() {
@@ -77,9 +129,19 @@ class _WhatsAppInputBarState extends State<WhatsAppInputBar> {
                 radius: 28,
                 child: IconButton(
                   icon: Icon(item["icon"], size: 26, color: AppColor.white),
-                  onPressed: () {
-                    print("Clicked: ${item["label"]}");
-                    if (mounted) setState(() => _showAttachmentOptions = false);
+                  onPressed: () async {
+                    setState(() => _showAttachmentOptions = false);
+                    switch (item["label"]) {
+                      case "Camera":
+                        await _pickImageFromCamera();
+                        break;
+                      case "Gallery":
+                        await _pickImageFromGallery();
+                        break;
+                      case "Document":
+                        await _pickDocument();
+                        break;
+                    }
                   },
                 ),
               ),
@@ -141,10 +203,10 @@ class _WhatsAppInputBarState extends State<WhatsAppInputBar> {
                         ),
                       ),
                       // Attachment Icon Inside Text Field
-                      // IconButton(
-                      //   icon: const Icon(Icons.attach_file, color: Colors.grey),
-                      //   onPressed: _toggleAttachmentOptions,
-                      // ),
+                      IconButton(
+                        icon: const Icon(Icons.attach_file, color: Colors.grey),
+                        onPressed: _toggleAttachmentOptions,
+                      ),
                     ],
                   ),
                 ),
