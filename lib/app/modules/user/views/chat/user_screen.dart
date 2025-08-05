@@ -2,7 +2,7 @@ import 'package:chat_app/app/core/constants/app_color.dart';
 import 'package:chat_app/app/core/constants/app_variable.dart';
 import 'package:chat_app/app/core/services/firebase_services.dart';
 import 'package:chat_app/app/modules/user/provider/user_provider.dart';
-import 'package:chat_app/app/modules/user/views/chat_details_screen.dart';
+import 'package:chat_app/app/modules/user/views/chat/chat_details_screen.dart';
 import 'package:chat_app/app/widgets/common_button.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/material.dart';
@@ -59,10 +59,7 @@ class _UserScreenState extends State<UserScreen> {
         iconTheme: IconThemeData(color: AppColor.white),
         title: Padding(
           padding: EdgeInsets.only(left: 12),
-          child: Text(
-            "Select Contact",
-            style: TextStyle(color: AppColor.white),
-          ),
+          child: Text("Add Friend", style: TextStyle(color: AppColor.white)),
         ),
       ),
       body: Consumer<UserProvider>(

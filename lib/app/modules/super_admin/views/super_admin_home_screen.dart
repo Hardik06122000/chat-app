@@ -3,7 +3,7 @@ import 'package:chat_app/app/modules/admin/provider/admin_provider.dart';
 import 'package:chat_app/app/modules/super_admin/provider/super_admin_provider.dart';
 import 'package:chat_app/app/modules/super_admin/views/client_screen.dart';
 import 'package:chat_app/app/modules/super_admin/views/create_admin_screen.dart';
-import 'package:chat_app/app/modules/user/views/user_profile_screen.dart';
+import 'package:chat_app/app/modules/user/views/profile/user_profile_screen.dart';
 import 'package:chat_app/app/widgets/common_button.dart';
 import 'package:chat_app/app/widgets/common_snackbar.dart';
 import 'package:flutter/material.dart';

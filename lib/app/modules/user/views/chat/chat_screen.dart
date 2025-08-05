@@ -4,9 +4,8 @@ import 'package:chat_app/app/core/constants/app_color.dart';
 import 'package:chat_app/app/modules/user/models/get_chat_summary_response_model.dart';
 import 'package:chat_app/app/modules/user/provider/chat_provider.dart';
 import 'package:chat_app/app/modules/user/services/signalR_services.dart';
-import 'package:chat_app/app/modules/user/views/chat_details_screen.dart';
-import 'package:chat_app/app/modules/user/views/user_profile_screen.dart';
-import 'package:chat_app/app/modules/user/views/user_screen.dart';
+import 'package:chat_app/app/modules/user/views/chat/chat_details_screen.dart';
+import 'package:chat_app/app/modules/user/views/chat/user_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
@@ -119,22 +118,6 @@ class _UserHomeScreenState extends State<ChatScreen>
           padding: EdgeInsets.only(left: 12),
           child: Text("E-Chat", style: TextStyle(color: AppColor.white)),
         ),
-        actions: [
-          CircleAvatar(
-            backgroundColor: AppColor.white,
-            child: IconButton(
-              onPressed: () {
-                FocusManager.instance.primaryFocus?.unfocus();
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(builder: (context) => UserProfileScreen()),
-                );
-              },
-              icon: Icon(Icons.person),
-            ),
-          ),
-          SizedBox(width: 15),
-        ],
       ),
       body: Consumer<ChatProvider>(
         builder: (context, provider, child) {

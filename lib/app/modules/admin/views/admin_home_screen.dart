@@ -4,7 +4,7 @@ import 'package:chat_app/app/core/services/firebase_services.dart';
 import 'package:chat_app/app/modules/admin/provider/admin_provider.dart';
 import 'package:chat_app/app/modules/admin/views/admin_user_screen.dart';
 import 'package:chat_app/app/modules/admin/views/create_user_screen.dart';
-import 'package:chat_app/app/modules/user/views/user_profile_screen.dart';
+import 'package:chat_app/app/modules/user/views/profile/user_profile_screen.dart';
 import 'package:chat_app/app/widgets/common_button.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/material.dart';

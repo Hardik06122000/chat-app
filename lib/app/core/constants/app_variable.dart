@@ -6,3 +6,5 @@ final GlobalKey<ScaffoldMessengerState> rootScaffoldMessengerKey =
 String? userToken;
 String? role;
 String? userId;
+
+int currentIndex = 0;

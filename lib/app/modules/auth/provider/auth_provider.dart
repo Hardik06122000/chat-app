@@ -9,7 +9,7 @@ import 'package:chat_app/app/core/preferences/shared_data.dart';
 import 'package:chat_app/app/modules/admin/views/admin_home_screen.dart';
 import 'package:chat_app/app/modules/super_admin/views/super_admin_home_screen.dart';
 import 'package:chat_app/app/modules/user/services/signalR_services.dart';
-import 'package:chat_app/app/modules/user/views/chat_screen.dart';
+import 'package:chat_app/app/modules/user/views/user_layout_screen.dart';
 import 'package:chat_app/app/widgets/common_snackbar.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/material.dart';
@@ -136,7 +136,7 @@ class AuthProvider extends ChangeNotifier {
             await FirebaseMessaging.instance.requestPermission();
             Navigator.pushAndRemoveUntil(
               context,
-              MaterialPageRoute(builder: (context) => ChatScreen()),
+              MaterialPageRoute(builder: (context) => UserLayoutScreen()),
               (route) => false,
             );
           }
