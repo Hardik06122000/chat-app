@@ -1,0 +1,230 @@
+import 'package:chat_app/app/core/constants/app_color.dart';
+import 'package:chat_app/app/core/constants/app_variable.dart';
+import 'package:chat_app/app/modules/user/provider/group/group_provider.dart';
+import 'package:chat_app/app/modules/user/views/user_layout_screen.dart';
+import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+
+class GroupMemberInfoScreen extends StatefulWidget {
+  final String name;
+  final String profileUrl;
+  final String groupId;
+
+  const GroupMemberInfoScreen({
+    super.key,
+    required this.name,
+    required this.profileUrl,
+    required this.groupId,
+  });
+
+  @override
+  State<GroupMemberInfoScreen> createState() => _GroupMemberInfoScreenState();
+}
+
+class _GroupMemberInfoScreenState extends State<GroupMemberInfoScreen> {
+  @override
+  void initState() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      Provider.of<GroupProvider>(
+        context,
+        listen: false,
+      ).fetchGroupMember(context: context, groupId: widget.groupId);
+    });
+    context.read<GroupProvider>().setLoadingAfterBuild(true);
+
+    super.initState();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        iconTheme: IconThemeData(color: Colors.white),
+        title: Text(widget.name, style: TextStyle(color: Colors.white)),
+        backgroundColor: AppColor.primaryColor,
+      ),
+      body: SingleChildScrollView(
+        child: Column(
+          children: [
+            // Profile Section
+            Container(
+              padding: EdgeInsets.all(20),
+              alignment: Alignment.center,
+              child: CircleAvatar(
+                radius: 60,
+                child: Icon(Icons.groups_2, size: 50),
+              ),
+            ),
+            Text(
+              widget.name,
+              style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
+            ),
+            SizedBox(height: 20),
+            Divider(height: 40),
+            Consumer<GroupProvider>(
+              builder: (context, provider, child) {
+                return Column(
+                  children: [
+                    // Group Members Section
+                    Padding(
+                      padding: EdgeInsets.symmetric(
+                        horizontal: 16,
+                        vertical: 8,
+                      ),
+                      child: Align(
+                        alignment: Alignment.centerLeft,
+                        child: Text(
+                          "Group Participants (${provider.getGroupMemberList.length})",
+                          style: TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                      ),
+                    ),
+                    ListView.builder(
+                      physics: NeverScrollableScrollPhysics(),
+                      shrinkWrap: true,
+                      itemCount: provider.getGroupMemberList.length,
+                      itemBuilder: (context, index) {
+                        final member = provider.getGroupMemberList[index];
+                        return ListTile(
+                          leading: CircleAvatar(
+                            child: Text(member.memberName![0]),
+                          ),
+                          title: Text(member.memberName ?? ""),
+                          trailing: member.role == "Owner"
+                              ? Container(
+                                  padding: EdgeInsets.symmetric(
+                                    horizontal: 8,
+                                    vertical: 4,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: Colors.teal.shade100,
+                                    borderRadius: BorderRadius.circular(8),
+                                  ),
+                                  child: Text(
+                                    "Admin",
+                                    style: TextStyle(
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.bold,
+                                    ),
+                                  ),
+                                )
+                              : null,
+                        );
+                      },
+                    ),
+
+                    if (provider.getGroupMemberList
+                        .where(
+                          (element) =>
+                              element.role == "Owner" &&
+                              element.userId == userId,
+                        )
+                        .isNotEmpty) ...[
+                      Divider(),
+                      ListTile(
+                        leading: Icon(
+                          Icons.edit_square,
+                          color: AppColor.primaryColor,
+                        ),
+                        title: Text(
+                          "Edit from group",
+                          style: TextStyle(color: AppColor.primaryColor),
+                        ),
+                        onTap: () {
+                          showDialog(
+                            context: context,
+                            builder: (_) {
+                              TextEditingController _editController =
+                                  TextEditingController(text: widget.name);
+                              return AlertDialog(
+                                title: Text("Edit Group Name"),
+                                content: TextField(controller: _editController),
+                                actions: [
+                                  TextButton(
+                                    onPressed: () {
+                                      Provider.of<GroupProvider>(
+                                            context,
+                                            listen: false,
+                                          )
+                                          .updateGroup(
+                                            context: context,
+                                            groupName: _editController.text,
+                                            groupId: widget.groupId,
+                                            groupImageUrl: "",
+                                          )
+                                          .then((value) {
+                                            _editController.clear();
+
+                                            Navigator.pushAndRemoveUntil(
+                                              context,
+                                              MaterialPageRoute(
+                                                builder: (context) =>
+                                                    UserLayoutScreen(),
+                                              ),
+                                              (route) => false,
+                                            );
+                                            setState(() {
+                                              currentIndex = 1;
+                                            });
+                                          });
+                                    },
+                                    child: Text("Save"),
+                                  ),
+                                ],
+                              );
+                            },
+                          );
+                        },
+                      ),
+                    ],
+
+                    Divider(),
+
+                    // Admin only - Remove from group
+                    if (provider.getGroupMemberList
+                        .where(
+                          (element) =>
+                              element.role == "Owner" &&
+                              element.userId == userId,
+                        )
+                        .isNotEmpty)
+                      ListTile(
+                        leading: Icon(Icons.remove_circle, color: Colors.red),
+                        title: Text(
+                          "Remove from group",
+                          style: TextStyle(color: Colors.red),
+                        ),
+                        onTap: () {
+                          // Remove user action
+                        },
+                      ),
+                    if (!provider.getGroupMemberList
+                        .where(
+                          (element) =>
+                              element.role == "Owner" &&
+                              element.userId == userId,
+                        )
+                        .isNotEmpty)
+                      ListTile(
+                        leading: Icon(Icons.remove_circle, color: Colors.red),
+                        title: Text(
+                          "Exit from group",
+                          style: TextStyle(color: Colors.red),
+                        ),
+                        onTap: () {
+                          // Remove user action
+                        },
+                      ),
+                  ],
+                );
+              },
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}

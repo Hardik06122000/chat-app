@@ -2,16 +2,20 @@ import 'dart:convert';
 import 'package:chat_app/app/core/constants/app_api.dart';
 import 'package:chat_app/app/core/services/api_services.dart';
 import 'package:chat_app/app/data/common_model.dart';
-import 'package:chat_app/app/modules/admin/models/get_admin_user_chat_summary_response_model.dart';
 import 'package:chat_app/app/modules/user/models/group/create_group_response_model.dart';
+import 'package:chat_app/app/modules/user/models/group/get_group_member_response_model.dart';
+import 'package:chat_app/app/modules/user/models/group/get_group_response_model.dart';
 import 'package:chat_app/app/modules/user/models/group/update_group_reponse_model.dart';
 import 'package:chat_app/app/widgets/common_snackbar.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 class GroupProvider extends ChangeNotifier {
-  List<Users> _getUserList = [];
-  List<Users> get getUserList => _getUserList;
+  List<GroupList> _getGroupList = [];
+  List<GroupList> get getGroupList => _getGroupList;
+
+  List<Members> _getGroupMemberList = [];
+  List<Members> get getGroupMemberList => _getGroupMemberList;
 
   bool _isLoading = false;
   bool get isLoading => _isLoading;
@@ -105,20 +109,19 @@ class GroupProvider extends ChangeNotifier {
 
       if (response != null) {
         final decoded = json.decode(response.body);
-        GetAdminUserChatSummaryResponseModel getAdminUserChatSummaryResponse =
-            GetAdminUserChatSummaryResponseModel.fromJson(decoded);
-        final List<dynamic> data = decoded['data']["users"] ?? [];
+        GetGroupResponseModel getGroupResponse = GetGroupResponseModel.fromJson(
+          decoded,
+        );
+        final List<dynamic> data = decoded['data'] ?? [];
 
-        if (getAdminUserChatSummaryResponse.status == 200 &&
-            getAdminUserChatSummaryResponse.isSuccess!) {
-          if (getAdminUserChatSummaryResponse.adminUserChatSummaryResponse !=
-              null) {
-            _getUserList = data.map((e) => Users.fromJson(e)).toList();
+        if (getGroupResponse.status == 200 && getGroupResponse.isSuccess!) {
+          if (getGroupResponse.groupList != null) {
+            _getGroupList = data.map((e) => GroupList.fromJson(e)).toList();
           }
         } else {
           showSnackBar(
             context: context,
-            message: getAdminUserChatSummaryResponse.message ?? "",
+            message: getGroupResponse.message ?? "",
           );
         }
 
@@ -126,6 +129,49 @@ class GroupProvider extends ChangeNotifier {
       }
     } catch (e) {
       debugPrint("❌ Error parsing group data: $e");
+    } finally {
+      _setLoading(false);
+    }
+  }
+
+  // Fetch Group Member API Call
+  Future<void> fetchGroupMember({
+    required BuildContext context,
+    required String groupId,
+  }) async {
+    _setLoading(true);
+
+    try {
+      final response = await apiCall(
+        context: context,
+        endpoint: ApiConst.getGroupMember,
+        urlParameter: groupId,
+        isGet: true,
+      );
+
+      if (response != null) {
+        final decoded = json.decode(response.body);
+        GetGroupMemberResponseModel getGroupMemberResponse =
+            GetGroupMemberResponseModel.fromJson(decoded);
+        final List<dynamic> data = decoded['data']["members"] ?? [];
+
+        if (getGroupMemberResponse.status == 200 &&
+            getGroupMemberResponse.isSuccess!) {
+          if (getGroupMemberResponse.groupMemberData != null &&
+              getGroupMemberResponse.groupMemberData!.members!.isNotEmpty) {
+            _getGroupMemberList = data.map((e) => Members.fromJson(e)).toList();
+          }
+        } else {
+          showSnackBar(
+            context: context,
+            message: getGroupMemberResponse.message ?? "",
+          );
+        }
+
+        notifyListeners();
+      }
+    } catch (e) {
+      debugPrint("❌ Error parsing group member data: $e");
     } finally {
       _setLoading(false);
     }

@@ -1,8 +1,9 @@
 import 'package:chat_app/app/core/constants/app_color.dart';
-import 'package:chat_app/app/modules/user/models/get_chat_summary_response_model.dart';
+import 'package:chat_app/app/modules/user/models/group/get_group_response_model.dart';
 import 'package:chat_app/app/modules/user/provider/chat_provider.dart';
+import 'package:chat_app/app/modules/user/provider/group/group_provider.dart';
+import 'package:chat_app/app/modules/user/views/group/group_chat_detail_screen.dart';
 import 'package:chat_app/app/modules/user/views/group/select_members_screen.dart';
-import 'package:chat_app/app/modules/user/views/chat/chat_details_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
@@ -21,12 +22,12 @@ class _GroupChatScreenState extends State<GroupChatScreen> {
   @override
   void initState() {
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      Provider.of<ChatProvider>(
+      Provider.of<GroupProvider>(
         context,
         listen: false,
-      ).fetchChatSummary(context: context);
+      ).fetchGroup(context: context);
     });
-    context.read<ChatProvider>().setLoadingAfterBuild(true);
+    context.read<GroupProvider>().setLoadingAfterBuild(true);
 
     super.initState();
   }
@@ -63,19 +64,19 @@ class _GroupChatScreenState extends State<GroupChatScreen> {
           child: Text("Group Chat", style: TextStyle(color: AppColor.white)),
         ),
       ),
-      body: Consumer<ChatProvider>(
+      body: Consumer<GroupProvider>(
         builder: (context, provider, child) {
-          List<ChatSummaryList> filteredList = provider.getChatSummaryList
-              .where((chatUser) {
-                final name = chatUser.userName?.toLowerCase() ?? "";
-                return name.contains(searchQuery.toLowerCase());
-              })
-              .toList();
+          List<GroupList> filteredList = provider.getGroupList.where((
+            chatGroup,
+          ) {
+            final name = chatGroup.name?.toLowerCase() ?? "";
+            return name.contains(searchQuery.toLowerCase());
+          }).toList();
 
           return Column(
             children: [
               Padding(
-                padding: const EdgeInsets.fromLTRB(15, 15, 15, 0),
+                padding: const EdgeInsets.fromLTRB(15, 15, 15, 8),
                 child: TextField(
                   controller: searchController,
                   onChanged: (value) {
@@ -99,10 +100,10 @@ class _GroupChatScreenState extends State<GroupChatScreen> {
                     : ListView.builder(
                         itemCount: filteredList.length,
                         itemBuilder: (context, index) {
-                          final chatUser = filteredList[index];
-                          final result = getFormattedDateAndTime(
-                            chatUser.lastMessageTime ?? "",
-                          );
+                          final chatGroup = filteredList[index];
+                          // final result = getFormattedDateAndTime(
+                          //   chatUser.lastMessageTime ?? "",
+                          // );
 
                           return ListTile(
                             leading: Stack(
@@ -110,58 +111,49 @@ class _GroupChatScreenState extends State<GroupChatScreen> {
                                 CircleAvatar(
                                   child: ClipRRect(
                                     borderRadius: BorderRadius.circular(20),
-                                    child: Text(chatUser.userName?[0] ?? ""),
+                                    child: Text(chatGroup.name?[0] ?? ""),
                                   ),
                                 ),
-                                if (chatUser.isOnline!)
-                                  Positioned(
-                                    bottom: 0,
-                                    right: 2,
-                                    child: CircleAvatar(
-                                      radius: 5,
-                                      backgroundColor: Colors.green,
-                                    ),
-                                  ),
                               ],
                             ),
-                            title: Text(chatUser.userName ?? ""),
-                            subtitle: Text(chatUser.lastMessage ?? ""),
-                            trailing: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: [
-                                Column(
-                                  crossAxisAlignment: CrossAxisAlignment.center,
-                                  mainAxisAlignment: MainAxisAlignment.center,
-                                  children: [
-                                    Flexible(child: Text("${result['date']}")),
-                                    Flexible(child: Text("${result['time']}")),
-                                  ],
-                                ),
-                                if ((chatUser.unreadCount) > 0)
-                                  Container(
-                                    margin: EdgeInsets.only(left: 10),
-                                    decoration: BoxDecoration(
-                                      color: AppColor.primaryColor,
-                                      shape: BoxShape.circle,
-                                    ),
-                                    padding: EdgeInsets.all(8),
-                                    child: Text(
-                                      chatUser.unreadCount.toString(),
-                                      style: TextStyle(color: AppColor.white),
-                                    ),
-                                  ),
-                              ],
-                            ),
+                            title: Text(chatGroup.name ?? ""),
+                            // subtitle: Text(chatUser.lastMessage ?? ""),
+                            // trailing: Row(
+                            //   mainAxisSize: MainAxisSize.min,
+                            //   mainAxisAlignment: MainAxisAlignment.center,
+                            //   children: [
+                            //     Column(
+                            //       crossAxisAlignment: CrossAxisAlignment.center,
+                            //       mainAxisAlignment: MainAxisAlignment.center,
+                            //       children: [
+                            //         Flexible(child: Text("${result['date']}")),
+                            //         Flexible(child: Text("${result['time']}")),
+                            //       ],
+                            //     ),
+                            //     if ((chatUser.unreadCount) > 0)
+                            //       Container(
+                            //         margin: EdgeInsets.only(left: 10),
+                            //         decoration: BoxDecoration(
+                            //           color: AppColor.primaryColor,
+                            //           shape: BoxShape.circle,
+                            //         ),
+                            //         padding: EdgeInsets.all(8),
+                            //         child: Text(
+                            //           chatUser.unreadCount.toString(),
+                            //           style: TextStyle(color: AppColor.white),
+                            //         ),
+                            //       ),
+                            //   ],
+                            // ),
                             onTap: () async {
                               FocusManager.instance.primaryFocus?.unfocus();
                               final result = await Navigator.push(
                                 context,
                                 MaterialPageRoute(
-                                  builder: (context) => ChatDetailsScreen(
-                                    toUserId: chatUser.userId ?? "",
+                                  builder: (context) => GroupChatDetailScreen(
+                                    groupId: chatGroup.groupId ?? "",
                                     image: "",
-                                    name: chatUser.userName ?? "",
+                                    name: chatGroup.name ?? "",
                                   ),
                                 ),
                               );
@@ -184,21 +176,15 @@ class _GroupChatScreenState extends State<GroupChatScreen> {
         backgroundColor: AppColor.primaryColor,
         onPressed: () async {
           FocusManager.instance.primaryFocus?.unfocus();
-          final result =
-              await Navigator.push(
-                context,
-                MaterialPageRoute(builder: (context) => SelectMembersScreen()),
-              ).then((value) {
-                Provider.of<ChatProvider>(
-                  context,
-                  listen: false,
-                ).fetchChatSummary(context: context);
-              });
+          final result = await Navigator.push(
+            context,
+            MaterialPageRoute(builder: (context) => SelectMembersScreen()),
+          );
           if (result == true) {
-            await Provider.of<ChatProvider>(
+            await Provider.of<GroupProvider>(
               context,
               listen: false,
-            ).fetchChatSummary(context: context);
+            ).fetchGroup(context: context);
           }
         },
         child: Icon(Icons.add, color: AppColor.white),
