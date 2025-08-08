@@ -9,6 +9,7 @@ import 'package:chat_app/app/modules/splash/splash_screen.dart';
 import 'package:chat_app/app/modules/super_admin/provider/super_admin_provider.dart';
 import 'package:chat_app/app/modules/user/provider/chat_history_provider.dart';
 import 'package:chat_app/app/modules/user/provider/chat_provider.dart';
+import 'package:chat_app/app/modules/user/provider/group/group_provider.dart';
 import 'package:chat_app/app/modules/user/provider/user_provider.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
@@ -42,6 +43,7 @@ void main() async {
         ChangeNotifierProvider<AdminChatHistoryProvider>(
           create: (_) => AdminChatHistoryProvider(),
         ),
+        ChangeNotifierProvider<GroupProvider>(create: (_) => GroupProvider()),
       ],
       child: MyApp(),
     ),

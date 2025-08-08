@@ -30,6 +30,12 @@ class ApiConst {
 
   static String deleteAdminUserChat = "Chat/delete";
   static String editAdminUserChat = "Chat/edit";
+
+  // Group
+  static String createGroup = "GroupChat/create";
+  static String getGroup = "GroupChat/list";
+  static String updateGroup = "GroupChat/update";
+  static String deleteGroup = "GroupChat/delete";
 }
 
 // NikunjKakadiya EthanHunter007

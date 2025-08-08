@@ -1,9 +1,13 @@
+import 'dart:developer';
+
 import 'package:chat_app/app/core/constants/app_color.dart';
 import 'package:chat_app/app/core/constants/app_variable.dart';
 import 'package:chat_app/app/modules/user/models/get_all_user_response_model.dart';
+import 'package:chat_app/app/modules/user/provider/group/group_provider.dart';
 import 'package:chat_app/app/modules/user/views/user_layout_screen.dart';
 import 'package:chat_app/app/widgets/common_snackbar.dart';
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
 class CreateGroupScreen extends StatefulWidget {
   final List<GetAllUserList> members;
@@ -16,10 +20,18 @@ class CreateGroupScreen extends StatefulWidget {
 
 class _CreateGroupScreenState extends State<CreateGroupScreen> {
   final TextEditingController _groupNameController = TextEditingController();
+  List<String> memberIds = [];
+
+  @override
+  void initState() {
+    super.initState();
+    memberIds = widget.members.map((user) => user.id!).toList();
+  }
 
   void removeMember(GetAllUserList user) {
     setState(() {
       widget.members.remove(user);
+      memberIds.remove(user.id!);
     });
   }
 
@@ -83,37 +95,31 @@ class _CreateGroupScreenState extends State<CreateGroupScreen> {
                     message: "Please select member",
                   );
                 } else {
-                  // Handle create group logic
-                  print('Group Name: ${_groupNameController.text}');
-                  print(
-                    'Members: ${widget.members.map((e) => e.userName).toList()}',
-                  );
-                  ScaffoldMessenger.of(
-                    context,
-                  ).showSnackBar(SnackBar(content: Text('Group Created')));
-                  Navigator.pushAndRemoveUntil(
-                    context,
-                    MaterialPageRoute(builder: (context) => UserLayoutScreen()),
-                    (route) => false,
-                  );
-                  setState(() {
-                    currentIndex = 1;
-                  }); // Handle create group logic
-                  print('Group Name: ${_groupNameController.text}');
-                  print(
-                    'Members: ${widget.members.map((e) => e.userName).toList()}',
-                  );
-                  ScaffoldMessenger.of(
-                    context,
-                  ).showSnackBar(SnackBar(content: Text('Group Created')));
-                  Navigator.pushAndRemoveUntil(
-                    context,
-                    MaterialPageRoute(builder: (context) => UserLayoutScreen()),
-                    (route) => false,
-                  );
-                  setState(() {
-                    currentIndex = 1;
-                  });
+                  FocusScope.of(context).unfocus();
+                  log('Group Name: ${_groupNameController.text}');
+                  log('Members: ${memberIds}');
+
+                  Provider.of<GroupProvider>(context, listen: false)
+                      .createGroup(
+                        context: context,
+                        groupName: _groupNameController.text,
+                        iconUrl: "",
+                        memberIds: memberIds,
+                      )
+                      .then((value) {
+                        _groupNameController.clear();
+
+                        Navigator.pushAndRemoveUntil(
+                          context,
+                          MaterialPageRoute(
+                            builder: (context) => UserLayoutScreen(),
+                          ),
+                          (route) => false,
+                        );
+                        setState(() {
+                          currentIndex = 1;
+                        });
+                      });
                 }
               },
               child: Text(
