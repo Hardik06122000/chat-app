@@ -198,7 +198,23 @@ class _GroupMemberInfoScreenState extends State<GroupMemberInfoScreen> {
                           style: TextStyle(color: Colors.red),
                         ),
                         onTap: () {
-                          // Remove user action
+                          Provider.of<GroupProvider>(context, listen: false)
+                              .removeGroup(
+                                context: context,
+                                groupID: widget.groupId,
+                              )
+                              .then((value) {
+                                Navigator.pushAndRemoveUntil(
+                                  context,
+                                  MaterialPageRoute(
+                                    builder: (context) => UserLayoutScreen(),
+                                  ),
+                                  (route) => false,
+                                );
+                                setState(() {
+                                  currentIndex = 1;
+                                });
+                              });
                         },
                       ),
                     if (!provider.getGroupMemberList
