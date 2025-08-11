@@ -37,6 +37,8 @@ class ApiConst {
   static String getGroupMember = "GroupChat";
   static String updateGroup = "GroupChat/update";
   static String deleteGroup = "GroupChat/delete";
+
+  static String addMembersToGroup = "GroupChat/AddMember";
 }
 
 // NikunjKakadiya EthanHunter007

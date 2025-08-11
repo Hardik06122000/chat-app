@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'package:chat_app/app/core/constants/app_api.dart';
 import 'package:chat_app/app/core/services/api_services.dart';
 import 'package:chat_app/app/data/common_model.dart';
+import 'package:chat_app/app/modules/user/models/group/add_members_to_group_response_model.dart';
 import 'package:chat_app/app/modules/user/models/group/create_group_response_model.dart';
 import 'package:chat_app/app/modules/user/models/group/get_group_member_response_model.dart';
 import 'package:chat_app/app/modules/user/models/group/get_group_response_model.dart';
@@ -275,6 +276,59 @@ class GroupProvider extends ChangeNotifier {
       debugPrint("❌ Failed to Delete group: $e");
     } finally {
       _setLoading(false);
+    }
+  }
+
+  // Add Member To Group API Call
+  Future<void> addMembersToGroup({
+    required BuildContext context,
+    required String groupId,
+    required List<String> memberIds,
+  }) async {
+    _setAddEditLoading(true);
+
+    try {
+      final response = await apiCall(
+        context: context,
+        endpoint: ApiConst.addMembersToGroup,
+        isPost: true,
+        Object: AddMembersToGroupRequest(groupId: groupId, userIds: memberIds),
+      );
+
+      if (response != null) {
+        final decoded = json.decode(response.body);
+        CommonResponseModel _addMembersToGroupResponse =
+            CommonResponseModel.fromJson(decoded);
+
+        if (_addMembersToGroupResponse.status == 200 &&
+            _addMembersToGroupResponse.isSuccess == true) {
+          if (_addMembersToGroupResponse.data != null) {
+            showSnackBar(
+              isSuccess: true,
+              context: context,
+              message:
+                  _addMembersToGroupResponse.data ??
+                  "Create Member Successfully",
+            );
+            Navigator.pop(context);
+            Provider.of<GroupProvider>(
+              context,
+              listen: false,
+            ).fetchGroupMember(context: context, groupId: groupId);
+          }
+        } else {
+          showSnackBar(
+            context: context,
+            message: _addMembersToGroupResponse.message ?? "",
+          );
+        }
+
+        notifyListeners();
+      }
+    } catch (e) {
+      debugPrint("❌ Failed to Add Member To Group: $e");
+    } finally {
+      _setAddEditLoading(false);
     }
   }
 }

@@ -84,9 +84,9 @@ class _GroupChatDetailScreenState extends State<GroupChatDetailScreen> {
         backgroundColor: AppColor.primaryColor,
         iconTheme: IconThemeData(color: Colors.white),
         title: InkWell(
-          onTap: () {
+          onTap: () async {
             FocusManager.instance.primaryFocus?.unfocus();
-            Navigator.push(
+            final result = Navigator.push(
               context,
               MaterialPageRoute(
                 builder: (_) => GroupMemberInfoScreen(
@@ -96,6 +96,14 @@ class _GroupChatDetailScreenState extends State<GroupChatDetailScreen> {
                 ),
               ),
             );
+
+            if (result == true) {
+              await Provider.of<ChatHistoryProvider>(
+                context,
+                listen: false,
+              ).fetchChatHistory(context: context, toUserId: widget.groupId);
+            }
+
             // Navigator.push(
             //   context,
             //   PageRouteBuilder(

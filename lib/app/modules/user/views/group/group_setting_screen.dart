@@ -1,6 +1,8 @@
 import 'package:chat_app/app/core/constants/app_color.dart';
 import 'package:chat_app/app/core/constants/app_variable.dart';
+import 'package:chat_app/app/modules/user/models/get_all_user_response_model.dart';
 import 'package:chat_app/app/modules/user/provider/group/group_provider.dart';
+import 'package:chat_app/app/modules/user/views/group/select_members_screen.dart';
 import 'package:chat_app/app/modules/user/views/user_layout_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
@@ -81,6 +83,44 @@ class _GroupMemberInfoScreenState extends State<GroupMemberInfoScreen> {
                           ),
                         ),
                       ),
+                    ),
+                    ListTile(
+                      leading: CircleAvatar(
+                        backgroundColor: AppColor.primaryColor,
+                        child: Icon(
+                          Icons.person_add_outlined,
+                          color: AppColor.white,
+                        ),
+                      ),
+                      title: Text("Add Members"),
+                      onTap: () async {
+                        final result = Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (context) => SelectMembersScreen(
+                              selectedUser: provider.getGroupMemberList
+                                  .map(
+                                    (member) => GetAllUserList(
+                                      id: member.userId,
+                                      userName: member.memberName,
+                                    ),
+                                  )
+                                  .toList(),
+                              groupId: widget.groupId,
+                            ),
+                          ),
+                        );
+
+                        if (result == true) {
+                          await Provider.of<GroupProvider>(
+                            context,
+                            listen: false,
+                          ).fetchGroupMember(
+                            context: context,
+                            groupId: widget.groupId,
+                          );
+                        }
+                      },
                     ),
                     ListView.builder(
                       physics: NeverScrollableScrollPhysics(),
