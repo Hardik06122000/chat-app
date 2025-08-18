@@ -261,7 +261,7 @@ class GroupProvider extends ChangeNotifier {
           showSnackBar(
             context: context,
             isSuccess: true,
-            message: deleteGroupResponse.message ?? "",
+            message: deleteGroupResponse.data ?? "",
           );
         } else {
           showSnackBar(

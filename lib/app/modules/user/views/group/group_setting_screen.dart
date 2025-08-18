@@ -181,9 +181,36 @@ class _GroupMemberInfoScreenState extends State<GroupMemberInfoScreen> {
                                   TextEditingController(text: widget.name);
                               return AlertDialog(
                                 title: Text("Edit Group Name"),
-                                content: TextField(controller: _editController),
+                                content: TextField(
+                                  controller: _editController,
+                                  style: TextStyle(fontSize: 16),
+                                  decoration: InputDecoration(
+                                    contentPadding: EdgeInsets.only(
+                                      top: 12,
+                                      left: 15,
+                                    ),
+                                    border: OutlineInputBorder(
+                                      borderRadius: BorderRadius.circular(8),
+                                    ),
+                                    hintStyle: TextStyle(
+                                      color: AppColor.grey4,
+                                      fontSize: 14,
+                                    ),
+                                  ),
+                                ),
                                 actions: [
                                   TextButton(
+                                    onPressed: () {
+                                      Navigator.pop(context);
+                                    },
+                                    child: Text("Cancel"),
+                                  ),
+                                  OutlinedButton(
+                                    style: ButtonStyle(
+                                      backgroundColor: WidgetStatePropertyAll(
+                                        AppColor.primaryColor,
+                                      ),
+                                    ),
                                     onPressed: () {
                                       Provider.of<GroupProvider>(
                                             context,
@@ -211,7 +238,10 @@ class _GroupMemberInfoScreenState extends State<GroupMemberInfoScreen> {
                                             });
                                           });
                                     },
-                                    child: Text("Save"),
+                                    child: Text(
+                                      "Save",
+                                      style: TextStyle(color: AppColor.white),
+                                    ),
                                   ),
                                 ],
                               );
@@ -238,23 +268,59 @@ class _GroupMemberInfoScreenState extends State<GroupMemberInfoScreen> {
                           style: TextStyle(color: Colors.red),
                         ),
                         onTap: () {
-                          Provider.of<GroupProvider>(context, listen: false)
-                              .removeGroup(
-                                context: context,
-                                groupID: widget.groupId,
-                              )
-                              .then((value) {
-                                Navigator.pushAndRemoveUntil(
-                                  context,
-                                  MaterialPageRoute(
-                                    builder: (context) => UserLayoutScreen(),
+                          showDialog(
+                            context: context,
+                            builder: (context) {
+                              return AlertDialog(
+                                title: Text("Delete ${widget.name}"),
+                                content: Text(
+                                  "Are you sure delete this group?",
+                                ),
+                                actions: [
+                                  TextButton(
+                                    onPressed: () {
+                                      Navigator.pop(context);
+                                    },
+                                    child: Text("No"),
                                   ),
-                                  (route) => false,
-                                );
-                                setState(() {
-                                  currentIndex = 1;
-                                });
-                              });
+                                  OutlinedButton(
+                                    style: ButtonStyle(
+                                      backgroundColor: WidgetStatePropertyAll(
+                                        AppColor.primaryColor,
+                                      ),
+                                    ),
+                                    onPressed: () {
+                                      Provider.of<GroupProvider>(
+                                            context,
+                                            listen: false,
+                                          )
+                                          .removeGroup(
+                                            context: context,
+                                            groupID: widget.groupId,
+                                          )
+                                          .then((value) {
+                                            Navigator.pushAndRemoveUntil(
+                                              context,
+                                              MaterialPageRoute(
+                                                builder: (context) =>
+                                                    UserLayoutScreen(),
+                                              ),
+                                              (route) => false,
+                                            );
+                                            setState(() {
+                                              currentIndex = 1;
+                                            });
+                                          });
+                                    },
+                                    child: Text(
+                                      "Yes",
+                                      style: TextStyle(color: AppColor.white),
+                                    ),
+                                  ),
+                                ],
+                              );
+                            },
+                          );
                         },
                       ),
                     if (!provider.getGroupMemberList
