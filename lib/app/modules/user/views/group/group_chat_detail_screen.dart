@@ -367,50 +367,71 @@ class _GroupChatDetailScreenState extends State<GroupChatDetailScreen> {
             return GestureDetector(
               onLongPress: isCurrentUser
                   ? () {
-                      showDialog(
-                        context: context,
-                        builder: (_) => AlertDialog(
-                          title: Text("Edit or Delete"),
-                          actions: [
-                            TextButton(
-                              onPressed: () {
-                                Navigator.pop(context);
-                              },
-                              child: Text("Delete"),
-                            ),
-                            if ((msg.mediaUrl == null && msg.mediaUrl!.isEmpty))
-                              TextButton(
-                                onPressed: () {
-                                  Navigator.pop(context);
-                                  showDialog(
-                                    context: context,
-                                    builder: (_) {
-                                      TextEditingController _editController =
-                                          TextEditingController(
-                                            text: msg.message,
+                      msg.mediaUrl!.isEmpty
+                          ? showDialog(
+                              context: context,
+                              builder: (_) => AlertDialog(
+                                title: Text("Edit or Delete"),
+                                actions: [
+                                  TextButton(
+                                    onPressed: () {
+                                      deleteMessage(msg.id!);
+                                      Navigator.pop(context);
+                                    },
+                                    child: Text("Delete"),
+                                  ),
+                                  TextButton(
+                                    onPressed: () {
+                                      Navigator.pop(context);
+                                      showDialog(
+                                        context: context,
+                                        builder: (_) {
+                                          TextEditingController
+                                          _editController =
+                                              TextEditingController(
+                                                text: msg.message,
+                                              );
+                                          return AlertDialog(
+                                            title: Text("Edit Message"),
+                                            content: TextField(
+                                              controller: _editController,
+                                            ),
+                                            actions: [
+                                              TextButton(
+                                                onPressed: () {
+                                                  editMessage(
+                                                    msg.id!,
+                                                    _editController.text,
+                                                  );
+                                                  Navigator.pop(context);
+                                                },
+                                                child: Text("Save"),
+                                              ),
+                                            ],
                                           );
-                                      return AlertDialog(
-                                        title: Text("Edit Message"),
-                                        content: TextField(
-                                          controller: _editController,
-                                        ),
-                                        actions: [
-                                          TextButton(
-                                            onPressed: () {
-                                              Navigator.pop(context);
-                                            },
-                                            child: Text("Save"),
-                                          ),
-                                        ],
+                                        },
                                       );
                                     },
-                                  );
-                                },
-                                child: Text("Edit"),
+                                    child: Text("Edit"),
+                                  ),
+                                ],
                               ),
-                          ],
-                        ),
-                      );
+                            )
+                          : showDialog(
+                              context: context,
+                              builder: (_) => AlertDialog(
+                                title: Text("Delete"),
+                                actions: [
+                                  TextButton(
+                                    onPressed: () {
+                                      deleteMessage(msg.id!);
+                                      Navigator.pop(context);
+                                    },
+                                    child: Text("Delete"),
+                                  ),
+                                ],
+                              ),
+                            );
                     }
                   : null,
               child: Align(
