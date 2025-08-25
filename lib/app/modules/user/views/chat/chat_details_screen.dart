@@ -14,6 +14,7 @@ import 'package:chat_app/app/widgets/whatsapp_textfiled.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_webrtc/flutter_webrtc.dart';
 import 'package:intl/intl.dart';
+import 'package:open_file/open_file.dart';
 import 'package:provider/provider.dart';
 import 'package:signalr_netcore/signalr_client.dart';
 
@@ -34,21 +35,25 @@ class ChatDetailsScreen extends StatefulWidget {
 }
 
 class _ChatDetailsScreenState extends State<ChatDetailsScreen> {
+  // Call Variable
   RTCPeerConnection? _peerConnection;
   MediaStream? _localStream;
   RTCVideoRenderer _remoteRenderer = RTCVideoRenderer();
   RTCVideoRenderer _localRenderer = RTCVideoRenderer();
 
+  String? _pendingOffer;
+
+  // Variable
   final TextEditingController _messageController = TextEditingController();
   final ScrollController _scrollController = ScrollController();
+
+  // Chat Variable
   ChatHubService chatHubService = ChatHubService();
   DisappearTime selectedDisappearTime = DisappearTime.none;
 
   bool isTyping = false;
   bool _isCallEnded = false;
   Timer? _typingTimer;
-
-  String? _pendingOffer;
 
   final Set<String> onlineUsers = {};
 
@@ -635,6 +640,8 @@ class _ChatDetailsScreenState extends State<ChatDetailsScreen> {
             Expanded(child: _buildMessageList()),
             WhatsAppInputBar(
               controller: _messageController,
+              toUserId: widget.toUserId,
+              groupId: "",
               onChanged: (text) {
                 if (text.isNotEmpty) {
                   chatHubService.hubConnection.invoke(
@@ -687,39 +694,40 @@ class _ChatDetailsScreenState extends State<ChatDetailsScreen> {
                               },
                               child: Text("Delete"),
                             ),
-                            TextButton(
-                              onPressed: () {
-                                Navigator.pop(context);
-                                showDialog(
-                                  context: context,
-                                  builder: (_) {
-                                    TextEditingController _editController =
-                                        TextEditingController(
-                                          text: msg.message,
-                                        );
-                                    return AlertDialog(
-                                      title: Text("Edit Message"),
-                                      content: TextField(
-                                        controller: _editController,
-                                      ),
-                                      actions: [
-                                        TextButton(
-                                          onPressed: () {
-                                            editMessage(
-                                              msg.id!,
-                                              _editController.text,
-                                            );
-                                            Navigator.pop(context);
-                                          },
-                                          child: Text("Save"),
+                            if ((msg.mediaUrl == null && msg.mediaUrl!.isEmpty))
+                              TextButton(
+                                onPressed: () {
+                                  Navigator.pop(context);
+                                  showDialog(
+                                    context: context,
+                                    builder: (_) {
+                                      TextEditingController _editController =
+                                          TextEditingController(
+                                            text: msg.message,
+                                          );
+                                      return AlertDialog(
+                                        title: Text("Edit Message"),
+                                        content: TextField(
+                                          controller: _editController,
                                         ),
-                                      ],
-                                    );
-                                  },
-                                );
-                              },
-                              child: Text("Edit"),
-                            ),
+                                        actions: [
+                                          TextButton(
+                                            onPressed: () {
+                                              editMessage(
+                                                msg.id!,
+                                                _editController.text,
+                                              );
+                                              Navigator.pop(context);
+                                            },
+                                            child: Text("Save"),
+                                          ),
+                                        ],
+                                      );
+                                    },
+                                  );
+                                },
+                                child: Text("Edit"),
+                              ),
                           ],
                         ),
                       );
@@ -748,49 +756,67 @@ class _ChatDetailsScreenState extends State<ChatDetailsScreen> {
                         ? CrossAxisAlignment.end
                         : CrossAxisAlignment.start,
                     children: [
-                      // msg.type == "image"
-                      //     ? ClipRRect(
-                      //   borderRadius: BorderRadius.circular(12),
-                      //   child: Image.network(
-                      //     msg.message ?? "",
-                      //     width: 200,
-                      //     height: 200,
-                      //     fit: BoxFit.cover,
-                      //     errorBuilder: (_, __, ___) => Icon(Icons.broken_image),
-                      //   ),
-                      // )
-                      //     : msg.type == "document"
-                      //     ?
-                      // Row(
-                      //   mainAxisSize: MainAxisSize.min,
-                      //   children: [
-                      //     Icon(
-                      //       Icons.insert_drive_file,
-                      //       color: isCurrentUser ? Colors.white : Colors.black,
-                      //     ),
-                      //     const SizedBox(width: 8),
-                      //     Flexible(
-                      //       child: Text(
-                      //         msg.message?.split('/').last ?? 'Document',
-                      //         style: TextStyle(
-                      //           color: isCurrentUser
-                      //               ? Colors.white
-                      //               : Colors.black,
-                      //           decoration: TextDecoration.underline,
-                      //         ),
-                      //       ),
-                      //     ),
-                      //   ],
-                      // ),
-                      Text(
-                        msg.message ?? "",
-                        style: TextStyle(
-                          fontSize: 16,
-                          color: isCurrentUser
-                              ? AppColor.white
-                              : AppColor.black,
-                        ),
-                      ),
+                      (msg.mediaUrl != null && msg.mediaUrl!.isNotEmpty) &&
+                              (msg.mediaUrl!.contains(".png") ||
+                                  msg.mediaUrl!.contains(".jpg") ||
+                                  msg.mediaUrl!.contains(".jpeg"))
+                          ? ClipRRect(
+                              borderRadius: BorderRadius.circular(12),
+                              child: Image.network(
+                                msg.mediaUrl ?? "",
+                                width: 200,
+                                height: 200,
+                                fit: BoxFit.cover,
+                                errorBuilder: (_, __, ___) => Icon(
+                                  Icons.broken_image,
+                                  size: 200,
+                                  color: AppColor.white,
+                                ),
+                              ),
+                            )
+                          : (msg.mediaUrl != null &&
+                                    msg.mediaUrl!.isNotEmpty) &&
+                                (msg.mediaUrl!.contains(".pdf") ||
+                                    msg.mediaUrl!.contains(".doc") ||
+                                    msg.mediaUrl!.contains(".docx") ||
+                                    msg.mediaUrl!.contains(".xls") ||
+                                    msg.mediaUrl!.contains(".xlsx"))
+                          ? InkWell(
+                              onTap: () => OpenFile.open(msg.mediaUrl),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Icon(
+                                    Icons.insert_drive_file,
+                                    color: isCurrentUser
+                                        ? Colors.white
+                                        : Colors.black,
+                                  ),
+                                  const SizedBox(width: 8),
+                                  Flexible(
+                                    child: Text(
+                                      msg.mediaUrl?.split('-').last ??
+                                          'Document',
+                                      style: TextStyle(
+                                        color: isCurrentUser
+                                            ? Colors.white
+                                            : Colors.black,
+                                        decoration: TextDecoration.underline,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            )
+                          : Text(
+                              msg.message ?? "",
+                              style: TextStyle(
+                                fontSize: 16,
+                                color: isCurrentUser
+                                    ? AppColor.white
+                                    : AppColor.black,
+                              ),
+                            ),
                       SizedBox(height: 4),
                       Text(
                         "${DateFormat('h:mm a').format(DateTime.parse(msg.sentAt ?? "").add(Duration(hours: 5, minutes: 30)))}",

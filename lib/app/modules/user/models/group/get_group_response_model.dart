@@ -40,14 +40,22 @@ class GroupList {
   String? name;
   String? imageUrl;
   String? createdOn;
+  String? lastMessage;
 
-  GroupList({this.groupId, this.name, this.imageUrl, this.createdOn});
+  GroupList({
+    this.groupId,
+    this.name,
+    this.imageUrl,
+    this.createdOn,
+    this.lastMessage,
+  });
 
   GroupList.fromJson(Map<String, dynamic> json) {
     groupId = json['groupId'];
     name = json['name'];
     imageUrl = json['imageUrl'];
     createdOn = json['createdOn'];
+    lastMessage = json['lastMessage'];
   }
 
   Map<String, dynamic> toJson() {
@@ -56,6 +64,7 @@ class GroupList {
     data['name'] = this.name;
     data['imageUrl'] = this.imageUrl;
     data['createdOn'] = this.createdOn;
+    data['lastMessage'] = this.lastMessage;
     return data;
   }
 }

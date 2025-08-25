@@ -1,10 +1,16 @@
+import 'dart:async';
+import 'dart:developer';
+
 import 'package:chat_app/app/core/constants/app_color.dart';
 import 'package:chat_app/app/core/constants/app_variable.dart';
-import 'package:chat_app/app/modules/user/provider/chat_history_provider.dart';
+import 'package:chat_app/app/modules/user/models/group/get_group_chat_history_response_model.dart';
+import 'package:chat_app/app/modules/user/provider/group/group_provider.dart';
+import 'package:chat_app/app/modules/user/services/signalR_services.dart';
 import 'package:chat_app/app/modules/user/views/group/group_setting_screen.dart';
 import 'package:chat_app/app/widgets/whatsapp_textfiled.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+import 'package:open_file/open_file.dart';
 import 'package:provider/provider.dart';
 
 class GroupChatDetailScreen extends StatefulWidget {
@@ -27,38 +33,185 @@ class _GroupChatDetailScreenState extends State<GroupChatDetailScreen> {
   final TextEditingController _messageController = TextEditingController();
   final ScrollController _scrollController = ScrollController();
 
+  bool isTyping = false;
+  Timer? _typingTimer;
+
+  ChatHubService chatHubService = ChatHubService();
+
   final Set<String> onlineUsers = {};
 
   @override
   void initState() {
     // ===================================================== Chat Hsistory API Call =====================================================
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      Provider.of<ChatHistoryProvider>(
+      Provider.of<GroupProvider>(
         context,
         listen: false,
-      ).fetchChatHistory(context: context, toUserId: widget.groupId);
+      ).fetchGroupChatHistory(context: context, groupId: widget.groupId);
     });
 
     // ===================================================== Pagination =====================================================
     _scrollController.addListener(() {
       if (_scrollController.position.pixels >=
           _scrollController.position.maxScrollExtent - 50) {
-        final chatProvider = Provider.of<ChatHistoryProvider>(
+        final groupChatProvider = Provider.of<GroupProvider>(
           context,
           listen: false,
         );
-        if (chatProvider.hasMore && !chatProvider.isFetchingMore) {
-          chatProvider.fetchChatHistory(
+        if (groupChatProvider.hasMore && !groupChatProvider.isFetchingMore) {
+          groupChatProvider.fetchGroupChatHistory(
             context: context,
-            toUserId: widget.groupId,
-            pageNumber: chatProvider.currentPage + 1,
+            groupId: widget.groupId,
+            pageNumber: groupChatProvider.currentPage + 1,
             isLoadMore: true,
           );
         }
       }
     });
 
+    chatHubService.hubConnection.off('ReceiveGroupMessage');
+    chatHubService.hubConnection.off('ReceiveMessageGroupChatMedia');
+    chatHubService.hubConnection.off('MessageSentConfirmationGroupChatMedia');
+    chatHubService.hubConnection.off('GroupMessageSentConfirmation');
+    chatHubService.hubConnection.off('UserTyping');
+    chatHubService.hubConnection.off('UserOnlineStatusChanged');
+
+    // ===================================================== Hub Receive Group Message =====================================================
+    chatHubService.hubConnection.on('ReceiveGroupMessage', (arguments) {
+      final fromUserId = arguments?[0];
+      final message = arguments?[1];
+
+      if (fromUserId == null || message == null) return;
+      final provider = Provider.of<GroupProvider>(context, listen: false);
+      if (mounted)
+        setState(() {
+          provider.getGroupChatHistoryList.insert(
+            0,
+            GroupMessages(
+              groupId: userId,
+              fromUserId: fromUserId.toString(),
+              message: message.toString(),
+              sentAt: DateTime.now().toIso8601String(),
+              mediaUrl: "",
+            ),
+          );
+        });
+
+      log('ReceiveGroupMessage Success and Summary call sucess');
+      _scrollController.animateTo(
+        0.0,
+        duration: Duration(milliseconds: 300),
+        curve: Curves.easeOut,
+      );
+    });
+
+    // ===================================================== Hub Typing =====================================================
+    chatHubService.hubConnection.on('UserTyping', (arguments) {
+      final fromUserId = arguments?[0];
+      if (fromUserId == widget.groupId) {
+        if (mounted)
+          setState(() {
+            isTyping = true;
+          });
+
+        // Reset typing after timeout
+        _typingTimer?.cancel();
+        _typingTimer = Timer(Duration(seconds: 2), () {
+          if (mounted)
+            setState(() {
+              isTyping = false;
+            });
+        });
+      }
+    });
+
+    // ===================================================== Hub Online - Offline =====================================================
+    chatHubService.hubConnection.on("UserOnlineStatusChanged", (args) {
+      final userId = args?[0] as String;
+      final isOnline = args?[1] as bool;
+
+      if (isOnline) {
+        onlineUsers.add(userId);
+      } else {
+        onlineUsers.remove(userId);
+      }
+    });
+
     super.initState();
+  }
+
+  // ===================================================== Hub Send Message =====================================================
+  Future<void> sendMessage(String toUserId, String message) async {
+    try {
+      // if (chatHubService.hubConnection.state != HubConnectionState.Connected) {
+      //   log('SignalR not connected. Trying to reconnect...');
+      //   await chatHubService.hubConnection.start();
+      // }
+
+      // await chatHubService.hubConnection.invoke(
+      //   'SendMessage',
+      //   args: [toUserId, message],
+      // );
+
+      Provider.of<GroupProvider>(context, listen: false).sendGroupMessage(
+        context: context,
+        groupId: widget.groupId,
+        message: message,
+      );
+
+      final provider = Provider.of<GroupProvider>(context, listen: false);
+      provider.getGroupChatHistoryList.insert(
+        0,
+        GroupMessages(
+          groupId: toUserId,
+          fromUserId: userId,
+          message: message,
+          sentAt: DateTime.now().toUtc().toString(),
+        ),
+      );
+
+      log('SendMessage Success: ${_messageController.text}');
+      _messageController.clear();
+      _scrollController.animateTo(
+        0.0,
+        duration: Duration(milliseconds: 300),
+        curve: Curves.easeOut,
+      );
+      if (mounted) setState(() {});
+    } catch (e) {
+      log('SendMessage error: $e');
+    }
+  }
+
+  // ===================================================== Hub Edit Delete Message =====================================================
+  Future<void> editMessage(String messageId, String newText) async {
+    try {
+      await chatHubService.hubConnection.invoke(
+        'EditMessage',
+        args: [messageId, newText],
+      );
+
+      // Update local state via provider
+      final provider = Provider.of<GroupProvider>(context, listen: false);
+      provider.editLocalMessage(messageId, newText);
+    } catch (e) {
+      log('EditMessage error: $e');
+    }
+  }
+
+  Future<void> deleteMessage(String messageId) async {
+    try {
+      await chatHubService.hubConnection.invoke(
+        'DeleteMessage',
+        args: [messageId],
+      );
+
+      // Update local state via provider
+      final provider = Provider.of<GroupProvider>(context, listen: false);
+      provider.deleteLocalMessage(messageId);
+    } catch (e) {
+      log('DeleteMessage error: $e');
+    }
   }
 
   @override
@@ -66,148 +219,136 @@ class _GroupChatDetailScreenState extends State<GroupChatDetailScreen> {
     super.dispose();
   }
 
-  // Future<bool> _handleBack() async {
-  //   await Provider.of<ChatHistoryProvider>(
-  //     context,
-  //     listen: false,
-  //   ).fetchChatHistory(toUserId: widget.groupId, context: context);
+  Future<bool> _handleBack() async {
+    await Provider.of<GroupProvider>(
+      context,
+      listen: false,
+    ).fetchGroupChatHistory(groupId: widget.groupId, context: context);
 
-  //   Navigator.pop(context, true);
+    Navigator.pop(context, true);
 
-  //   return false;
-  // }
+    return false;
+  }
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        backgroundColor: AppColor.primaryColor,
-        iconTheme: IconThemeData(color: Colors.white),
-        title: InkWell(
-          onTap: () async {
-            FocusManager.instance.primaryFocus?.unfocus();
-            final result = Navigator.push(
-              context,
-              MaterialPageRoute(
-                builder: (_) => GroupMemberInfoScreen(
-                  name: widget.name,
-                  profileUrl: "",
-                  groupId: widget.groupId,
-                ),
-              ),
-            );
-
-            if (result == true) {
-              await Provider.of<ChatHistoryProvider>(
+    return WillPopScope(
+      onWillPop: _handleBack,
+      child: Scaffold(
+        appBar: AppBar(
+          backgroundColor: AppColor.primaryColor,
+          iconTheme: IconThemeData(color: Colors.white),
+          title: InkWell(
+            onTap: () async {
+              FocusManager.instance.primaryFocus?.unfocus();
+              final result = Navigator.push(
                 context,
-                listen: false,
-              ).fetchChatHistory(context: context, toUserId: widget.groupId);
-            }
-
-            // Navigator.push(
-            //   context,
-            //   PageRouteBuilder(
-            //     pageBuilder: (context, animation, secondaryAnimation) =>
-            //         GroupMemberInfoScreen(
-            //           name: widget.name,
-            //           profileUrl: "",
-            //           groupId: widget.groupId,
-            //         ),
-            //     transitionsBuilder:
-            //         (context, animation, secondaryAnimation, child) {
-            //           const begin = Offset(1.0, 0.0);
-            //           const end = Offset.zero;
-            //           const curve = Curves.easeInOut;
-
-            //           var tween = Tween(
-            //             begin: begin,
-            //             end: end,
-            //           ).chain(CurveTween(curve: curve));
-
-            //           return SlideTransition(
-            //             position: animation.drive(tween),
-            //             child: child,
-            //           );
-            //         },
-            //   ),
-            // );
-          },
-          child: Row(
-            children: [
-              CircleAvatar(
-                child: ClipRRect(
-                  borderRadius: BorderRadius.circular(20),
-                  child: widget.image == null || widget.image!.isEmpty
-                      ? Text(widget.name[0])
-                      : Image.asset(widget.image!),
+                MaterialPageRoute(
+                  builder: (_) => GroupMemberInfoScreen(
+                    name: widget.name,
+                    profileUrl: "",
+                    groupId: widget.groupId,
+                  ),
                 ),
-              ),
-              SizedBox(width: 10),
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(widget.name, style: TextStyle(color: Colors.white)),
-                ],
-              ),
-            ],
+              );
+
+              if (result == true) {
+                await Provider.of<GroupProvider>(
+                  context,
+                  listen: false,
+                ).fetchGroupChatHistory(
+                  context: context,
+                  groupId: widget.groupId,
+                );
+              }
+
+              // Navigator.push(
+              //   context,
+              //   PageRouteBuilder(
+              //     pageBuilder: (context, animation, secondaryAnimation) =>
+              //         GroupMemberInfoScreen(
+              //           name: widget.name,
+              //           profileUrl: "",
+              //           groupId: widget.groupId,
+              //         ),
+              //     transitionsBuilder:
+              //         (context, animation, secondaryAnimation, child) {
+              //           const begin = Offset(1.0, 0.0);
+              //           const end = Offset.zero;
+              //           const curve = Curves.easeInOut;
+
+              //           var tween = Tween(
+              //             begin: begin,
+              //             end: end,
+              //           ).chain(CurveTween(curve: curve));
+
+              //           return SlideTransition(
+              //             position: animation.drive(tween),
+              //             child: child,
+              //           );
+              //         },
+              //   ),
+              // );
+            },
+            child: Row(
+              children: [
+                CircleAvatar(
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(20),
+                    child: widget.image == null || widget.image!.isEmpty
+                        ? Text(widget.name[0])
+                        : Image.asset(widget.image!),
+                  ),
+                ),
+                SizedBox(width: 10),
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(widget.name, style: TextStyle(color: Colors.white)),
+                    if (isTyping || onlineUsers.contains(widget.groupId))
+                      Text(
+                        isTyping
+                            ? "typing..."
+                            : onlineUsers.contains(widget.groupId)
+                            ? "online"
+                            : "",
+                        style: TextStyle(color: Colors.white70, fontSize: 14),
+                      ),
+                  ],
+                ),
+              ],
+            ),
           ),
         ),
-        // actions: [
-        //   IconButton(
-        //     onPressed: () async {
-        //       final result = await Navigator.push(
-        //         context,
-        //         MaterialPageRoute(
-        //           builder: (_) => DisappearingMessagesScreen(
-        //             selectedTime: selectedDisappearTime,
-        //             toUserId: widget.toUserId,
-        //             onSelected: (newTime) {
-        //               if (mounted)
-        //                 setState(() {
-        //                   selectedDisappearTime = newTime;
-        //                 });
-        //             },
-        //           ),
-        //         ),
-        //       );
-        //       if (result == true) {
-        //         await Provider.of<ChatHistoryProvider>(
-        //           context,
-        //           listen: false,
-        //         ).fetchChatHistory(
-        //           context: context,
-        //           toUserId: widget.toUserId,
-        //         );
-        //         chatHubService.hubConnection.on(
-        //           "DisappearingSettingChanged",
-        //           (args) async {
-        //             await handleDisappearSettingChanged(args);
-        //           },
-        //         );
-        //       }
-        //     },
-        //     icon: Icon(Icons.timer),
-        //   ),
-        // ],
-      ),
-      body: Column(
-        children: [
-          Expanded(child: _buildMessageList()),
-          WhatsAppInputBar(
-            controller: _messageController,
-            onChanged: (text) {},
-            onSend: () => null,
-          ),
-          SizedBox(height: 10),
-        ],
+        body: Column(
+          children: [
+            Expanded(child: _buildMessageList()),
+            WhatsAppInputBar(
+              controller: _messageController,
+              toUserId: "",
+              groupId: widget.groupId,
+              onChanged: (text) {
+                if (text.isNotEmpty) {
+                  chatHubService.hubConnection.invoke(
+                    'Typing',
+                    args: [widget.groupId],
+                  );
+                }
+              },
+              onSend: () =>
+                  sendMessage(widget.groupId, _messageController.text),
+            ),
+            SizedBox(height: 10),
+          ],
+        ),
       ),
     );
   }
 
   Widget _buildMessageList() {
-    return Consumer<ChatHistoryProvider>(
-      builder: (context, chatHistoryProvider, _) {
-        final messages = chatHistoryProvider.getChatHistoryList;
+    return Consumer<GroupProvider>(
+      builder: (context, groupChatHistoryProvider, _) {
+        final messages = groupChatHistoryProvider.getGroupChatHistoryList;
         final currentUserId = userId;
 
         if (messages.isEmpty) {
@@ -237,35 +378,36 @@ class _GroupChatDetailScreenState extends State<GroupChatDetailScreen> {
                               },
                               child: Text("Delete"),
                             ),
-                            TextButton(
-                              onPressed: () {
-                                Navigator.pop(context);
-                                showDialog(
-                                  context: context,
-                                  builder: (_) {
-                                    TextEditingController _editController =
-                                        TextEditingController(
-                                          text: msg.message,
-                                        );
-                                    return AlertDialog(
-                                      title: Text("Edit Message"),
-                                      content: TextField(
-                                        controller: _editController,
-                                      ),
-                                      actions: [
-                                        TextButton(
-                                          onPressed: () {
-                                            Navigator.pop(context);
-                                          },
-                                          child: Text("Save"),
+                            if ((msg.mediaUrl == null && msg.mediaUrl!.isEmpty))
+                              TextButton(
+                                onPressed: () {
+                                  Navigator.pop(context);
+                                  showDialog(
+                                    context: context,
+                                    builder: (_) {
+                                      TextEditingController _editController =
+                                          TextEditingController(
+                                            text: msg.message,
+                                          );
+                                      return AlertDialog(
+                                        title: Text("Edit Message"),
+                                        content: TextField(
+                                          controller: _editController,
                                         ),
-                                      ],
-                                    );
-                                  },
-                                );
-                              },
-                              child: Text("Edit"),
-                            ),
+                                        actions: [
+                                          TextButton(
+                                            onPressed: () {
+                                              Navigator.pop(context);
+                                            },
+                                            child: Text("Save"),
+                                          ),
+                                        ],
+                                      );
+                                    },
+                                  );
+                                },
+                                child: Text("Edit"),
+                              ),
                           ],
                         ),
                       );
@@ -294,49 +436,69 @@ class _GroupChatDetailScreenState extends State<GroupChatDetailScreen> {
                         ? CrossAxisAlignment.end
                         : CrossAxisAlignment.start,
                     children: [
-                      // msg.type == "image"
-                      //     ? ClipRRect(
-                      //   borderRadius: BorderRadius.circular(12),
-                      //   child: Image.network(
-                      //     msg.message ?? "",
-                      //     width: 200,
-                      //     height: 200,
-                      //     fit: BoxFit.cover,
-                      //     errorBuilder: (_, __, ___) => Icon(Icons.broken_image),
-                      //   ),
-                      // )
-                      //     : msg.type == "document"
-                      //     ?
-                      // Row(
-                      //   mainAxisSize: MainAxisSize.min,
-                      //   children: [
-                      //     Icon(
-                      //       Icons.insert_drive_file,
-                      //       color: isCurrentUser ? Colors.white : Colors.black,
-                      //     ),
-                      //     const SizedBox(width: 8),
-                      //     Flexible(
-                      //       child: Text(
-                      //         msg.message?.split('/').last ?? 'Document',
-                      //         style: TextStyle(
-                      //           color: isCurrentUser
-                      //               ? Colors.white
-                      //               : Colors.black,
-                      //           decoration: TextDecoration.underline,
-                      //         ),
-                      //       ),
-                      //     ),
-                      //   ],
-                      // ),
-                      Text(
-                        msg.message ?? "",
-                        style: TextStyle(
-                          fontSize: 16,
-                          color: isCurrentUser
-                              ? AppColor.white
-                              : AppColor.black,
-                        ),
-                      ),
+                      (msg.mediaUrl != null && msg.mediaUrl!.isNotEmpty) &&
+                              (msg.mediaUrl!.contains(".png") ||
+                                  msg.mediaUrl!.contains(".jpg") ||
+                                  msg.mediaUrl!.contains(".jpeg"))
+                          ? ClipRRect(
+                              borderRadius: BorderRadius.circular(12),
+                              child: Image.network(
+                                msg.mediaUrl ?? "",
+                                width: 200,
+                                height: 200,
+                                fit: BoxFit.cover,
+                                errorBuilder: (_, __, ___) => Icon(
+                                  Icons.broken_image,
+                                  size: 200,
+                                  color: isCurrentUser
+                                      ? AppColor.white
+                                      : AppColor.black,
+                                ),
+                              ),
+                            )
+                          : (msg.mediaUrl != null &&
+                                    msg.mediaUrl!.isNotEmpty) &&
+                                (msg.mediaUrl!.contains(".pdf") ||
+                                    msg.mediaUrl!.contains(".doc") ||
+                                    msg.mediaUrl!.contains(".docx") ||
+                                    msg.mediaUrl!.contains(".xls") ||
+                                    msg.mediaUrl!.contains(".xlsx"))
+                          ? InkWell(
+                              onTap: () => OpenFile.open(msg.mediaUrl),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Icon(
+                                    Icons.insert_drive_file,
+                                    color: isCurrentUser
+                                        ? Colors.white
+                                        : Colors.black,
+                                  ),
+                                  const SizedBox(width: 8),
+                                  Flexible(
+                                    child: Text(
+                                      msg.mediaUrl?.split('-').last ??
+                                          'Document',
+                                      style: TextStyle(
+                                        color: isCurrentUser
+                                            ? Colors.white
+                                            : Colors.black,
+                                        decoration: TextDecoration.underline,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            )
+                          : Text(
+                              msg.message ?? "",
+                              style: TextStyle(
+                                fontSize: 16,
+                                color: isCurrentUser
+                                    ? AppColor.white
+                                    : AppColor.black,
+                              ),
+                            ),
                       SizedBox(height: 4),
                       Text(
                         "${DateFormat('h:mm a').format(DateTime.parse(msg.sentAt ?? "").add(Duration(hours: 5, minutes: 30)))}",

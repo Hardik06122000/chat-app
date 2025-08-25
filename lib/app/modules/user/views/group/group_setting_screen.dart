@@ -2,6 +2,7 @@ import 'package:chat_app/app/core/constants/app_color.dart';
 import 'package:chat_app/app/core/constants/app_variable.dart';
 import 'package:chat_app/app/modules/user/models/get_all_user_response_model.dart';
 import 'package:chat_app/app/modules/user/provider/group/group_provider.dart';
+import 'package:chat_app/app/modules/user/views/chat/chat_details_screen.dart';
 import 'package:chat_app/app/modules/user/views/group/select_members_screen.dart';
 import 'package:chat_app/app/modules/user/views/user_layout_screen.dart';
 import 'package:flutter/material.dart';
@@ -132,6 +133,111 @@ class _GroupMemberInfoScreenState extends State<GroupMemberInfoScreen> {
                           leading: CircleAvatar(
                             child: Text(member.memberName![0]),
                           ),
+                          onTap: member.role == "Owner"
+                              ? null
+                              : () {
+                                  showDialog(
+                                    context: context,
+                                    builder: (context) {
+                                      return AlertDialog(
+                                        content: Wrap(
+                                          children: [
+                                            ListTile(
+                                              onTap: () {
+                                                Navigator.push(
+                                                  context,
+                                                  MaterialPageRoute(
+                                                    builder: (context) =>
+                                                        ChatDetailsScreen(
+                                                          name:
+                                                              member
+                                                                  .memberName ??
+                                                              "",
+                                                          toUserId:
+                                                              member.userId ??
+                                                              "",
+                                                        ),
+                                                  ),
+                                                );
+                                              },
+                                              title: Text(
+                                                "Message ${member.memberName}",
+                                              ),
+                                            ),
+                                            ListTile(
+                                              onTap: () {
+                                                Navigator.pop(context);
+                                                showDialog(
+                                                  context: context,
+                                                  builder: (context) {
+                                                    return AlertDialog(
+                                                      content: Text(
+                                                        'Remove ${member.memberName} from "${widget.name}" group?',
+                                                      ),
+                                                      actions: [
+                                                        TextButton(
+                                                          onPressed: () {
+                                                            Navigator.pop(
+                                                              context,
+                                                            );
+                                                          },
+                                                          child: Text("Cancel"),
+                                                        ),
+                                                        OutlinedButton(
+                                                          style: ButtonStyle(
+                                                            backgroundColor:
+                                                                WidgetStatePropertyAll(
+                                                                  AppColor
+                                                                      .primaryColor,
+                                                                ),
+                                                          ),
+                                                          onPressed: () {
+                                                            Provider.of<
+                                                                  GroupProvider
+                                                                >(
+                                                                  context,
+                                                                  listen: false,
+                                                                )
+                                                                .removeMembersToGroup(
+                                                                  context:
+                                                                      context,
+                                                                  memberId:
+                                                                      member
+                                                                          .userId ??
+                                                                      "",
+                                                                  groupId: widget
+                                                                      .groupId,
+                                                                )
+                                                                .then((value) {
+                                                                  setState(() {
+                                                                    currentIndex =
+                                                                        1;
+                                                                  });
+                                                                });
+                                                          },
+                                                          child: Text(
+                                                            "Ok",
+                                                            style: TextStyle(
+                                                              color: AppColor
+                                                                  .white,
+                                                            ),
+                                                          ),
+                                                        ),
+                                                      ],
+                                                    );
+                                                  },
+                                                );
+                                              },
+                                              title: Text(
+                                                "Remove ${member.memberName}",
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      );
+                                    },
+                                  );
+                                },
                           title: Text(member.memberName ?? ""),
                           trailing: member.role == "Owner"
                               ? Container(

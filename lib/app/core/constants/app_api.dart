@@ -31,6 +31,8 @@ class ApiConst {
   static String deleteAdminUserChat = "Chat/delete";
   static String editAdminUserChat = "Chat/edit";
 
+  static String chatUploadMedia = "Chat/UploadMedia";
+
   // Group
   static String createGroup = "GroupChat/create";
   static String getGroup = "GroupChat/list";
@@ -39,6 +41,9 @@ class ApiConst {
   static String deleteGroup = "GroupChat/delete";
 
   static String addMembersToGroup = "GroupChat/AddMember";
-}
+  static String removeMembersToGroup = "GroupChat/RemoveMember";
 
-// NikunjKakadiya EthanHunter007
+  static String getGroupChatHistory = "GroupChat/GetGroupChatMessage";
+  static String groupUploadMedia = "GroupChat/UploadGroupChatMedia";
+  static String sendGroupMessage = "GroupChat/SendGroupMessage";
+}

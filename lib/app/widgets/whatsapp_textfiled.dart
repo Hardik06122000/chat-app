@@ -1,21 +1,36 @@
 import 'dart:developer';
 import 'dart:io';
 
+import 'package:chat_app/app/core/constants/app_api.dart';
 import 'package:chat_app/app/core/constants/app_color.dart';
+import 'package:chat_app/app/core/constants/app_variable.dart';
+import 'package:chat_app/app/core/services/api_services.dart';
+import 'package:chat_app/app/modules/user/provider/chat_history_provider.dart';
+import 'package:chat_app/app/modules/user/provider/group/group_provider.dart';
 import 'package:chat_app/app/widgets/common_snackbar.dart';
 import 'package:emoji_picker_flutter/emoji_picker_flutter.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/foundation.dart' as foundation;
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:provider/provider.dart';
+import 'package:http/http.dart' as http;
+import 'package:http_parser/http_parser.dart';
+import 'package:mime/mime.dart';
+import 'package:path/path.dart' as path;
+import 'package:flutter_image_compress/flutter_image_compress.dart';
 
 class WhatsAppInputBar extends StatefulWidget {
   final TextEditingController controller;
   final VoidCallback onSend;
   final ValueChanged<String>? onChanged;
+  final String? toUserId;
+  final String? groupId;
 
   const WhatsAppInputBar({
     super.key,
+    required this.toUserId,
+    required this.groupId,
     required this.controller,
     required this.onSend,
     this.onChanged,
@@ -49,19 +64,48 @@ class _WhatsAppInputBarState extends State<WhatsAppInputBar> {
     });
   }
 
+  Future<File?> compressImage(File file) async {
+    final targetPath = file.path.replaceAll(".jpg", "_compressed.jpg");
+
+    XFile? compressedXFile = await FlutterImageCompress.compressAndGetFile(
+      file.absolute.path,
+      targetPath,
+      quality: 50,
+      minWidth: 1080,
+      minHeight: 1080,
+    );
+    if (compressedXFile == null) return null;
+
+    return File(compressedXFile.path);
+  }
+
   Future<void> _pickImageFromCamera() async {
-    final picked = await ImagePicker().pickImage(source: ImageSource.camera);
+    final picked = await ImagePicker().pickImage(
+      source: ImageSource.camera,
+      // imageQuality: 50,
+      // maxWidth: 1080,
+      // maxHeight: 1080,
+    );
     if (picked != null) {
+      File file = File(picked.path);
+      File? compressed = await compressImage(file);
       log("Picked camera image: ${picked.path}");
-      _sendAttachment(picked.path, "image");
+      if (compressed != null) {
+        _openPreview(File(compressed.path));
+        // await uploadFile(compressed, caption);
+      } else {
+        print("❌ Compression failed");
+      }
     }
   }
 
   Future<void> _pickImageFromGallery() async {
     final picked = await ImagePicker().pickImage(source: ImageSource.gallery);
     if (picked != null) {
+      File file = File(picked.path);
       log("Picked gallery image: ${picked.path}");
-      _sendAttachment(picked.path, "image");
+      // await uploadFile(file);
+      _openPreview(File(file.path));
     }
   }
 
@@ -79,19 +123,103 @@ class _WhatsAppInputBarState extends State<WhatsAppInputBar> {
       final fileSizeInMB = await file.length() / (1024 * 1024);
 
       if (fileSizeInMB > 100) {
-        showSnackBar(context: context, message: "File size must be ≤ 100 MB");
+        showSnackBar(
+          context: context,
+          message: "❌ File too large! Must be ≤ 100 MB",
+        );
         return;
       }
 
       log("Picked document: ${picked.files.single.path}");
-      _sendAttachment(picked.files.single.path!, "document");
+      // await uploadFile(file);
+      _openPreview(File(picked.files.single.path!));
     }
   }
 
-  void _sendAttachment(String filePath, String type) {
-    // 🔁 Replace this with actual upload/send logic
-    print("Send $type from: $filePath");
-    // You can emit this file to your backend via SignalR or HTTP
+  // 🔹 Open preview screen
+  Future<void> _openPreview(File file) async {
+    final result = await Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => FilePreviewScreen(
+          file: file,
+          onSend: (caption) async {
+            await uploadFile(file, caption);
+          },
+        ),
+      ),
+    );
+
+    if (result != null) {
+      print("✅ File sent: ${file.path}");
+    }
+  }
+
+  Future<void> uploadFile(File file, String caption) async {
+    Uri? url;
+    if (widget.toUserId!.isNotEmpty) {
+      url = Uri.parse(
+        "${URL}${ApiConst.chatUploadMedia}?toUserId=${widget.toUserId}",
+      );
+      log(
+        "📤 Request URL: ${URL}${ApiConst.chatUploadMedia}?toUserId=${widget.toUserId}",
+      );
+    } else {
+      url = Uri.parse(
+        "${URL}${ApiConst.groupUploadMedia}?groupId=${widget.groupId}",
+      );
+      log(
+        "📤 Request URL: ${URL}${ApiConst.groupUploadMedia}?groupId=${widget.groupId}",
+      );
+    }
+
+    final request = http.MultipartRequest("POST", url);
+
+    // Headers
+    request.headers.addAll({
+      "accept": "text/plain",
+      "Authorization": "Bearer $userToken",
+      // "Content-Type": "multipart/form-data",
+    });
+
+    // Attach file
+    final mimeType = lookupMimeType(file.path) ?? "application/octet-stream";
+    final mimeSplit = mimeType.split('/');
+
+    request.files.add(
+      await http.MultipartFile.fromPath(
+        'file',
+        file.path,
+        filename: path.basename(file.path),
+        contentType: MediaType(mimeSplit[0], mimeSplit[1]),
+      ),
+    );
+
+    if (caption.isNotEmpty) {
+      request.fields['caption'] = caption;
+    }
+
+    // Send
+    final response = await request.send();
+
+    if (response.statusCode == 200) {
+      final respStr = await response.stream.bytesToString();
+      log("✅ Uploaded: $respStr");
+      if (widget.toUserId!.isNotEmpty) {
+        Provider.of<ChatHistoryProvider>(
+          context,
+          listen: false,
+        ).fetchChatHistory(context: context, toUserId: widget.toUserId!);
+      }
+      if (widget.groupId!.isNotEmpty) {
+        Provider.of<GroupProvider>(
+          context,
+          listen: false,
+        ).fetchGroupChatHistory(context: context, groupId: widget.groupId!);
+      }
+    } else {
+      log("❌ Upload failed: ${response.statusCode}");
+    }
   }
 
   @override
@@ -259,6 +387,114 @@ class _WhatsAppInputBarState extends State<WhatsAppInputBar> {
             ),
           ),
       ],
+    );
+  }
+}
+
+class FilePreviewScreen extends StatefulWidget {
+  final File file;
+  final Future<void> Function(String caption) onSend;
+
+  const FilePreviewScreen({
+    super.key,
+    required this.file,
+    required this.onSend,
+  });
+
+  @override
+  State<FilePreviewScreen> createState() => _FilePreviewScreenState();
+}
+
+class _FilePreviewScreenState extends State<FilePreviewScreen> {
+  final TextEditingController _captionController = TextEditingController();
+
+  bool isImageFile(String path) {
+    final ext = path.split('.').last.toLowerCase();
+    return ["jpg", "jpeg", "png", "gif", "bmp", "webp"].contains(ext);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final fileName = widget.file.path.split("/").last;
+    final isImage = isImageFile(widget.file.path);
+
+    return Scaffold(
+      backgroundColor: AppColor.black,
+      appBar: AppBar(
+        backgroundColor: AppColor.black,
+        iconTheme: IconThemeData(color: AppColor.white),
+      ),
+      body: Stack(
+        children: [
+          // 🔹 File preview
+          Center(
+            child: isImage
+                ? Image.file(widget.file, fit: BoxFit.contain)
+                : Container(
+                    padding: const EdgeInsets.all(20),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(
+                          Icons.insert_drive_file,
+                          size: 40,
+                          color: Colors.blue,
+                        ),
+                        const SizedBox(width: 12),
+                        Flexible(
+                          child: Text(
+                            fileName,
+                            style: const TextStyle(
+                              fontSize: 16,
+                              color: Colors.black,
+                            ),
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+          ),
+
+          // 🔹 Bottom caption + send button (WhatsApp style)
+          Align(
+            alignment: Alignment.bottomCenter,
+            child: Container(
+              color: Colors.black.withOpacity(0.5),
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: IgnorePointer(
+                      ignoring: true,
+                      child: TextField(
+                        controller: _captionController,
+                        style: const TextStyle(color: Colors.white),
+                        decoration: const InputDecoration(
+                          // hintText: "Add a caption...",
+                          // hintStyle: TextStyle(color: Colors.white70),
+                          border: InputBorder.none,
+                        ),
+                      ),
+                    ),
+                  ),
+                  IconButton(
+                    icon: const Icon(Icons.send, color: Colors.blue),
+                    onPressed: () async {
+                      await widget.onSend(_captionController.text);
+                      Navigator.pop(context, true);
+                    },
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

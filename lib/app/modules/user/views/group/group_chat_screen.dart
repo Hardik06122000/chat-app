@@ -1,7 +1,9 @@
+import 'dart:developer';
+
 import 'package:chat_app/app/core/constants/app_color.dart';
 import 'package:chat_app/app/modules/user/models/group/get_group_response_model.dart';
-import 'package:chat_app/app/modules/user/provider/chat_provider.dart';
 import 'package:chat_app/app/modules/user/provider/group/group_provider.dart';
+import 'package:chat_app/app/modules/user/services/signalR_services.dart';
 import 'package:chat_app/app/modules/user/views/group/group_chat_detail_screen.dart';
 import 'package:chat_app/app/modules/user/views/group/select_members_screen.dart';
 import 'package:flutter/material.dart';
@@ -17,6 +19,7 @@ class GroupChatScreen extends StatefulWidget {
 
 class _GroupChatScreenState extends State<GroupChatScreen> {
   TextEditingController searchController = TextEditingController();
+  ChatHubService chatHubService = ChatHubService();
   String searchQuery = "";
 
   @override
@@ -29,7 +32,28 @@ class _GroupChatScreenState extends State<GroupChatScreen> {
     });
     context.read<GroupProvider>().setLoadingAfterBuild(true);
 
+    if (mounted)
+      setState(() {
+        // Receive Message
+        receivedMessage();
+      });
     super.initState();
+  }
+
+  void receivedMessage() {
+    chatHubService.hubConnection.off('ReceiveGroupMessage');
+    chatHubService.hubConnection.on('ReceiveGroupMessage', (arguments) {
+      final fromUserId = arguments?[0];
+      final message = arguments?[1];
+
+      if (fromUserId == null || message == null) return;
+
+      Provider.of<GroupProvider>(
+        context,
+        listen: false,
+      ).fetchGroup(context: context);
+      log("🗯 Chat Screen Count");
+    });
   }
 
   Map<String, String> getFormattedDateAndTime(String apiDateTimeString) {
@@ -117,7 +141,7 @@ class _GroupChatScreenState extends State<GroupChatScreen> {
                               ],
                             ),
                             title: Text(chatGroup.name ?? ""),
-                            // subtitle: Text(chatUser.lastMessage ?? ""),
+                            subtitle: Text(chatGroup.lastMessage ?? ""),
                             // trailing: Row(
                             //   mainAxisSize: MainAxisSize.min,
                             //   mainAxisAlignment: MainAxisAlignment.center,
@@ -158,10 +182,10 @@ class _GroupChatScreenState extends State<GroupChatScreen> {
                                 ),
                               );
                               if (result == true) {
-                                await Provider.of<ChatProvider>(
+                                await Provider.of<GroupProvider>(
                                   context,
                                   listen: false,
-                                ).fetchChatSummary(context: context);
+                                ).fetchGroup(context: context);
                               }
                             },
                           );

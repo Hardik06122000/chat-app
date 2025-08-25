@@ -64,6 +64,7 @@ class Messages {
   String? toUserId;
   String? message;
   String? sentAt;
+  String? mediaUrl;
 
   Messages({
     this.id,
@@ -71,6 +72,7 @@ class Messages {
     this.toUserId,
     this.message,
     this.sentAt,
+    this.mediaUrl,
   });
 
   Messages.fromJson(Map<String, dynamic> json) {
@@ -79,6 +81,7 @@ class Messages {
     toUserId = json['toUserId'];
     message = json['message'];
     sentAt = json['sentAt'];
+    mediaUrl = json['mediaUrl'];
   }
 
   Map<String, dynamic> toJson() {
@@ -88,6 +91,7 @@ class Messages {
     data['toUserId'] = this.toUserId;
     data['message'] = this.message;
     data['sentAt'] = this.sentAt;
+    data['mediaUrl'] = this.mediaUrl;
     return data;
   }
 }
