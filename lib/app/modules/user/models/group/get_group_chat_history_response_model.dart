@@ -65,6 +65,7 @@ class GroupMessages {
   String? message;
   String? sentAt;
   String? mediaUrl;
+  String? userName;
 
   GroupMessages({
     this.id,
@@ -73,6 +74,7 @@ class GroupMessages {
     this.message,
     this.sentAt,
     this.mediaUrl,
+    this.userName,
   });
 
   GroupMessages.fromJson(Map<String, dynamic> json) {
@@ -82,6 +84,7 @@ class GroupMessages {
     message = json['message'];
     sentAt = json['sentAt'];
     mediaUrl = json['mediaUrl'];
+    userName = json['userName'];
   }
 
   Map<String, dynamic> toJson() {
@@ -92,6 +95,7 @@ class GroupMessages {
     data['message'] = this.message;
     data['sentAt'] = this.sentAt;
     data['mediaUrl'] = this.mediaUrl;
+    data['userName'] = this.userName;
     return data;
   }
 }

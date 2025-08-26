@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:developer';
+import 'dart:io';
 
 import 'package:chat_app/app/core/constants/app_color.dart';
 import 'package:chat_app/app/core/constants/app_variable.dart';
@@ -7,10 +8,13 @@ import 'package:chat_app/app/modules/user/models/group/get_group_chat_history_re
 import 'package:chat_app/app/modules/user/provider/group/group_provider.dart';
 import 'package:chat_app/app/modules/user/services/signalR_services.dart';
 import 'package:chat_app/app/modules/user/views/group/group_setting_screen.dart';
+import 'package:chat_app/app/widgets/coomon_image_priview.dart';
 import 'package:chat_app/app/widgets/whatsapp_textfiled.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
-import 'package:open_file/open_file.dart';
+import 'package:http/http.dart' as http;
+import 'package:open_filex/open_filex.dart';
+import 'package:path_provider/path_provider.dart';
 import 'package:provider/provider.dart';
 
 class GroupChatDetailScreen extends StatefulWidget {
@@ -78,8 +82,14 @@ class _GroupChatDetailScreenState extends State<GroupChatDetailScreen> {
 
     // ===================================================== Hub Receive Group Message =====================================================
     chatHubService.hubConnection.on('ReceiveGroupMessage', (arguments) {
-      final fromUserId = arguments?[0];
-      final message = arguments?[1];
+      if (arguments == null || arguments.isEmpty) return;
+
+      final data = arguments[0] as Map<String, dynamic>;
+
+      final fromUserId = data["fromUserId"];
+      final message = data["message"];
+      final sentAt = data["sentAt"];
+      final mediaUrl = data["mediaUrl"];
 
       if (fromUserId == null || message == null) return;
       final provider = Provider.of<GroupProvider>(context, listen: false);
@@ -89,10 +99,10 @@ class _GroupChatDetailScreenState extends State<GroupChatDetailScreen> {
             0,
             GroupMessages(
               groupId: userId,
-              fromUserId: fromUserId.toString(),
-              message: message.toString(),
-              sentAt: DateTime.now().toIso8601String(),
-              mediaUrl: "",
+              fromUserId: fromUserId,
+              message: message,
+              sentAt: sentAt,
+              mediaUrl: mediaUrl,
             ),
           );
         });
@@ -457,23 +467,45 @@ class _GroupChatDetailScreenState extends State<GroupChatDetailScreen> {
                         ? CrossAxisAlignment.end
                         : CrossAxisAlignment.start,
                     children: [
+                      if (!isCurrentUser)
+                        Text(
+                          "${msg.userName}",
+                          style: TextStyle(
+                            fontSize: 11,
+                            color: isCurrentUser
+                                ? AppColor.white
+                                : AppColor.black,
+                          ),
+                        ),
                       (msg.mediaUrl != null && msg.mediaUrl!.isNotEmpty) &&
                               (msg.mediaUrl!.contains(".png") ||
                                   msg.mediaUrl!.contains(".jpg") ||
                                   msg.mediaUrl!.contains(".jpeg"))
-                          ? ClipRRect(
-                              borderRadius: BorderRadius.circular(12),
-                              child: Image.network(
-                                msg.mediaUrl ?? "",
-                                width: 200,
-                                height: 200,
-                                fit: BoxFit.cover,
-                                errorBuilder: (_, __, ___) => Icon(
-                                  Icons.broken_image,
-                                  size: 200,
-                                  color: isCurrentUser
-                                      ? AppColor.white
-                                      : AppColor.black,
+                          ? InkWell(
+                              onTap: () {
+                                Navigator.push(
+                                  context,
+                                  MaterialPageRoute(
+                                    builder: (_) => ImagePreviewScreen(
+                                      imageUrl: msg.mediaUrl!,
+                                    ),
+                                  ),
+                                );
+                              },
+                              child: ClipRRect(
+                                borderRadius: BorderRadius.circular(12),
+                                child: Image.network(
+                                  msg.mediaUrl ?? "",
+                                  width: 200,
+                                  height: 200,
+                                  fit: BoxFit.cover,
+                                  errorBuilder: (_, __, ___) => Icon(
+                                    Icons.broken_image,
+                                    size: 200,
+                                    color: isCurrentUser
+                                        ? AppColor.white
+                                        : AppColor.black,
+                                  ),
                                 ),
                               ),
                             )
@@ -485,7 +517,7 @@ class _GroupChatDetailScreenState extends State<GroupChatDetailScreen> {
                                     msg.mediaUrl!.contains(".xls") ||
                                     msg.mediaUrl!.contains(".xlsx"))
                           ? InkWell(
-                              onTap: () => OpenFile.open(msg.mediaUrl),
+                              onTap: () => openDocumentFromUrl(msg.mediaUrl!),
                               child: Row(
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
@@ -539,5 +571,30 @@ class _GroupChatDetailScreenState extends State<GroupChatDetailScreen> {
         );
       },
     );
+  }
+
+  Future<void> openDocumentFromUrl(String url) async {
+    try {
+      // Temporary directory
+      final dir = await getTemporaryDirectory();
+      final fileName = url.split('/').last;
+      final savePath = "${dir.path}/$fileName";
+
+      // Download with http
+      final response = await http.get(Uri.parse(url));
+
+      if (response.statusCode == 200) {
+        final file = File(savePath);
+        await file.writeAsBytes(response.bodyBytes);
+
+        // Open file
+        final result = await OpenFilex.open(savePath);
+        print("📂 OpenFilex result: ${result.message}");
+      } else {
+        print("❌ Download failed: ${response.statusCode}");
+      }
+    } catch (e) {
+      print("❌ Error opening document: $e");
+    }
   }
 }

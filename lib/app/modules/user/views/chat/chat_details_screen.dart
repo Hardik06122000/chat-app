@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:developer';
+import 'dart:io';
 
 import 'package:chat_app/app/core/constants/app_color.dart';
 import 'package:chat_app/app/core/constants/app_variable.dart';
@@ -10,13 +11,16 @@ import 'package:chat_app/app/modules/user/provider/chat_history_provider.dart';
 import 'package:chat_app/app/modules/user/services/signalR_services.dart';
 import 'package:chat_app/app/modules/user/views/chat/disappearing_messages_screen.dart';
 import 'package:chat_app/app/modules/user/views/chat/voice_call_screen.dart';
+import 'package:chat_app/app/widgets/coomon_image_priview.dart';
 import 'package:chat_app/app/widgets/whatsapp_textfiled.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_webrtc/flutter_webrtc.dart';
 import 'package:intl/intl.dart';
-import 'package:open_file/open_file.dart';
+import 'package:open_filex/open_filex.dart';
+import 'package:path_provider/path_provider.dart';
 import 'package:provider/provider.dart';
 import 'package:signalr_netcore/signalr_client.dart';
+import 'package:http/http.dart' as http;
 
 class ChatDetailsScreen extends StatefulWidget {
   final String? image;
@@ -96,20 +100,29 @@ class _ChatDetailsScreenState extends State<ChatDetailsScreen> {
 
     // ===================================================== Hub Receive Message =====================================================
     chatHubService.hubConnection.on('ReceiveMessage', (arguments) {
-      final fromUserId = arguments?[0];
-      final message = arguments?[1];
+      if (arguments == null || arguments.isEmpty) return;
+
+      final data = arguments[0] as Map<String, dynamic>;
+
+      final fromUserId = data["fromUserId"];
+      final toUserId = data["toUserId"];
+      final message = data["message"];
+      final sentAt = data["sentAt"];
+      final mediaUrl = data["mediaUrl"];
 
       if (fromUserId == null || message == null) return;
       final provider = Provider.of<ChatHistoryProvider>(context, listen: false);
+
       if (mounted)
         setState(() {
           provider.getChatHistoryList.insert(
             0,
             Messages(
-              toUserId: userId,
-              fromUserId: fromUserId.toString(),
-              message: message.toString(),
-              sentAt: DateTime.now().toIso8601String(),
+              toUserId: toUserId,
+              fromUserId: fromUserId,
+              message: message,
+              sentAt: sentAt,
+              mediaUrl: mediaUrl,
             ),
           );
         });
@@ -776,19 +789,31 @@ class _ChatDetailsScreenState extends State<ChatDetailsScreen> {
                               (msg.mediaUrl!.contains(".png") ||
                                   msg.mediaUrl!.contains(".jpg") ||
                                   msg.mediaUrl!.contains(".jpeg"))
-                          ? ClipRRect(
-                              borderRadius: BorderRadius.circular(12),
-                              child: Image.network(
-                                msg.mediaUrl ?? "",
-                                width: 200,
-                                height: 200,
-                                fit: BoxFit.cover,
-                                errorBuilder: (_, __, ___) => Icon(
-                                  Icons.broken_image,
-                                  size: 200,
-                                  color: isCurrentUser
-                                      ? AppColor.white
-                                      : AppColor.black,
+                          ? InkWell(
+                              onTap: () {
+                                Navigator.push(
+                                  context,
+                                  MaterialPageRoute(
+                                    builder: (_) => ImagePreviewScreen(
+                                      imageUrl: msg.mediaUrl!,
+                                    ),
+                                  ),
+                                );
+                              },
+                              child: ClipRRect(
+                                borderRadius: BorderRadius.circular(12),
+                                child: Image.network(
+                                  msg.mediaUrl ?? "",
+                                  width: 200,
+                                  height: 200,
+                                  fit: BoxFit.cover,
+                                  errorBuilder: (_, __, ___) => Icon(
+                                    Icons.broken_image,
+                                    size: 200,
+                                    color: isCurrentUser
+                                        ? AppColor.white
+                                        : AppColor.black,
+                                  ),
                                 ),
                               ),
                             )
@@ -800,7 +825,7 @@ class _ChatDetailsScreenState extends State<ChatDetailsScreen> {
                                     msg.mediaUrl!.contains(".xls") ||
                                     msg.mediaUrl!.contains(".xlsx"))
                           ? InkWell(
-                              onTap: () => OpenFile.open(msg.mediaUrl),
+                              onTap: () => openDocumentFromUrl(msg.mediaUrl!),
                               child: Row(
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
@@ -854,5 +879,30 @@ class _ChatDetailsScreenState extends State<ChatDetailsScreen> {
         );
       },
     );
+  }
+
+  Future<void> openDocumentFromUrl(String url) async {
+    try {
+      // Temporary directory
+      final dir = await getTemporaryDirectory();
+      final fileName = url.split('/').last;
+      final savePath = "${dir.path}/$fileName";
+
+      // Download with http
+      final response = await http.get(Uri.parse(url));
+
+      if (response.statusCode == 200) {
+        final file = File(savePath);
+        await file.writeAsBytes(response.bodyBytes);
+
+        // Open file
+        final result = await OpenFilex.open(savePath);
+        print("📂 OpenFilex result: ${result.message}");
+      } else {
+        print("❌ Download failed: ${response.statusCode}");
+      }
+    } catch (e) {
+      print("❌ Error opening document: $e");
+    }
   }
 }
