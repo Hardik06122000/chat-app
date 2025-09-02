@@ -22,56 +22,59 @@ class _UserLayoutScreenState extends State<UserLayoutScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      body: _screens[currentIndex],
-      bottomNavigationBar: ClipRRect(
-        borderRadius: BorderRadius.only(
-          topLeft: Radius.circular(20),
-          topRight: Radius.circular(20),
-        ),
-        child: Container(
-          height: 70,
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.only(
-              topLeft: Radius.circular(20),
-              topRight: Radius.circular(20),
-            ),
+    return SafeArea(
+      top: false,
+      child: Scaffold(
+        body: _screens[currentIndex],
+        bottomNavigationBar: ClipRRect(
+          borderRadius: BorderRadius.only(
+            topLeft: Radius.circular(20),
+            topRight: Radius.circular(20),
           ),
-          child: BottomNavigationBar(
-            backgroundColor: AppColor.primaryColor,
-            currentIndex: currentIndex,
-            fixedColor: AppColor.white,
-            unselectedItemColor: AppColor.white,
-            selectedLabelStyle: TextStyle(color: AppColor.white),
-            unselectedLabelStyle: TextStyle(color: AppColor.white),
-            selectedFontSize: Responsive.isMobile(context) ? 12 : 14,
-            unselectedFontSize: Responsive.isMobile(context) ? 12 : 14,
-            iconSize: Responsive.isMobile(context) ? 24 : 28,
-            onTap: (index) => setState(() => currentIndex = index),
-            items: [
-              BottomNavigationBarItem(
-                icon: Icon(
-                  currentIndex == 0 ? Icons.message : Icons.message_outlined,
-                ),
-                label: "Chat",
+          child: Container(
+            height: 70,
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.only(
+                topLeft: Radius.circular(20),
+                topRight: Radius.circular(20),
               ),
-              BottomNavigationBarItem(
-                icon: Icon(
-                  currentIndex == 1
-                      ? Icons.groups_2_rounded
-                      : Icons.groups_2_outlined,
+            ),
+            child: BottomNavigationBar(
+              backgroundColor: AppColor.primaryColor,
+              currentIndex: currentIndex,
+              fixedColor: AppColor.white,
+              unselectedItemColor: AppColor.white,
+              selectedLabelStyle: TextStyle(color: AppColor.white),
+              unselectedLabelStyle: TextStyle(color: AppColor.white),
+              selectedFontSize: Responsive.isMobile(context) ? 12 : 14,
+              unselectedFontSize: Responsive.isMobile(context) ? 12 : 14,
+              iconSize: Responsive.isMobile(context) ? 24 : 28,
+              onTap: (index) => setState(() => currentIndex = index),
+              items: [
+                BottomNavigationBarItem(
+                  icon: Icon(
+                    currentIndex == 0 ? Icons.message : Icons.message_outlined,
+                  ),
+                  label: "Chat",
                 ),
-                label: "Group",
-              ),
-              BottomNavigationBarItem(
-                icon: Icon(
-                  currentIndex == 2
-                      ? Icons.account_circle_rounded
-                      : Icons.account_circle_outlined,
+                BottomNavigationBarItem(
+                  icon: Icon(
+                    currentIndex == 1
+                        ? Icons.groups_2_rounded
+                        : Icons.groups_2_outlined,
+                  ),
+                  label: "Group",
                 ),
-                label: "Profile",
-              ),
-            ],
+                BottomNavigationBarItem(
+                  icon: Icon(
+                    currentIndex == 2
+                        ? Icons.account_circle_rounded
+                        : Icons.account_circle_outlined,
+                  ),
+                  label: "Profile",
+                ),
+              ],
+            ),
           ),
         ),
       ),

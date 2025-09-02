@@ -1,7 +1,9 @@
+import 'dart:developer';
+
 import 'package:chat_app/app/core/constants/app_color.dart';
 import 'package:chat_app/app/modules/user/models/group/get_group_response_model.dart';
-import 'package:chat_app/app/modules/user/provider/chat_provider.dart';
 import 'package:chat_app/app/modules/user/provider/group/group_provider.dart';
+import 'package:chat_app/app/modules/user/services/signalR_services.dart';
 import 'package:chat_app/app/modules/user/views/group/group_chat_detail_screen.dart';
 import 'package:chat_app/app/modules/user/views/group/select_members_screen.dart';
 import 'package:flutter/material.dart';
@@ -15,7 +17,13 @@ class GroupChatScreen extends StatefulWidget {
   State<GroupChatScreen> createState() => _GroupChatScreenState();
 }
 
-class _GroupChatScreenState extends State<GroupChatScreen> {
+class _GroupChatScreenState extends State<GroupChatScreen>
+    with AutomaticKeepAliveClientMixin {
+  @override
+  bool get wantKeepAlive => true;
+
+  ChatHubService chatHubService = ChatHubService();
+
   TextEditingController searchController = TextEditingController();
   String searchQuery = "";
 
@@ -29,7 +37,33 @@ class _GroupChatScreenState extends State<GroupChatScreen> {
     });
     context.read<GroupProvider>().setLoadingAfterBuild(true);
 
+    if (mounted)
+      setState(() {
+        // Receive Message
+        receivedMessage();
+      });
     super.initState();
+  }
+
+  void receivedMessage() {
+    // chatHubService.hubConnection.off('ReceiveGroupMessage');
+    chatHubService.hubConnection.on('ReceiveGroupMessage', (arguments) {
+      if (arguments == null || arguments.isEmpty) return;
+
+      final data = arguments[0] as Map<String, dynamic>;
+
+      final fromUserId = data["fromUserId"];
+      final groupId = data["groupId"];
+      final message = data["message"];
+
+      if (fromUserId == null || groupId == null || message == null) return;
+
+      Provider.of<GroupProvider>(
+        context,
+        listen: false,
+      ).fetchGroup(context: context);
+      log("🗯 Group Chat Screen Count");
+    });
   }
 
   Map<String, String> getFormattedDateAndTime(String apiDateTimeString) {
@@ -55,6 +89,7 @@ class _GroupChatScreenState extends State<GroupChatScreen> {
 
   @override
   Widget build(BuildContext context) {
+    super.build(context);
     return Scaffold(
       appBar: AppBar(
         backgroundColor: AppColor.primaryColor,
@@ -101,9 +136,9 @@ class _GroupChatScreenState extends State<GroupChatScreen> {
                         itemCount: filteredList.length,
                         itemBuilder: (context, index) {
                           final chatGroup = filteredList[index];
-                          // final result = getFormattedDateAndTime(
-                          //   chatUser.lastMessageTime ?? "",
-                          // );
+                          final result = getFormattedDateAndTime(
+                            chatGroup.createdOn ?? "",
+                          );
 
                           return ListTile(
                             leading: Stack(
@@ -117,34 +152,34 @@ class _GroupChatScreenState extends State<GroupChatScreen> {
                               ],
                             ),
                             title: Text(chatGroup.name ?? ""),
-                            // subtitle: Text(chatUser.lastMessage ?? ""),
-                            // trailing: Row(
-                            //   mainAxisSize: MainAxisSize.min,
-                            //   mainAxisAlignment: MainAxisAlignment.center,
-                            //   children: [
-                            //     Column(
-                            //       crossAxisAlignment: CrossAxisAlignment.center,
-                            //       mainAxisAlignment: MainAxisAlignment.center,
-                            //       children: [
-                            //         Flexible(child: Text("${result['date']}")),
-                            //         Flexible(child: Text("${result['time']}")),
-                            //       ],
-                            //     ),
-                            //     if ((chatUser.unreadCount) > 0)
-                            //       Container(
-                            //         margin: EdgeInsets.only(left: 10),
-                            //         decoration: BoxDecoration(
-                            //           color: AppColor.primaryColor,
-                            //           shape: BoxShape.circle,
-                            //         ),
-                            //         padding: EdgeInsets.all(8),
-                            //         child: Text(
-                            //           chatUser.unreadCount.toString(),
-                            //           style: TextStyle(color: AppColor.white),
-                            //         ),
-                            //       ),
-                            //   ],
-                            // ),
+                            subtitle: Text(chatGroup.lastMessage ?? ""),
+                            trailing: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Column(
+                                  crossAxisAlignment: CrossAxisAlignment.center,
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  children: [
+                                    Flexible(child: Text("${result['date']}")),
+                                    Flexible(child: Text("${result['time']}")),
+                                  ],
+                                ),
+                                if ((chatGroup.unReadMessageCount!) > 0)
+                                  Container(
+                                    margin: EdgeInsets.only(left: 10),
+                                    decoration: BoxDecoration(
+                                      color: AppColor.primaryColor,
+                                      shape: BoxShape.circle,
+                                    ),
+                                    padding: EdgeInsets.all(8),
+                                    child: Text(
+                                      chatGroup.unReadMessageCount.toString(),
+                                      style: TextStyle(color: AppColor.white),
+                                    ),
+                                  ),
+                              ],
+                            ),
                             onTap: () async {
                               FocusManager.instance.primaryFocus?.unfocus();
                               final result = await Navigator.push(
@@ -158,10 +193,10 @@ class _GroupChatScreenState extends State<GroupChatScreen> {
                                 ),
                               );
                               if (result == true) {
-                                await Provider.of<ChatProvider>(
+                                await Provider.of<GroupProvider>(
                                   context,
                                   listen: false,
-                                ).fetchChatSummary(context: context);
+                                ).fetchGroup(context: context);
                               }
                             },
                           );

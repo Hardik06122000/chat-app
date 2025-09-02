@@ -52,8 +52,12 @@ class _UserHomeScreenState extends State<ChatScreen>
   void receivedMessage() {
     chatHubService.hubConnection.off('ReceiveMessage');
     chatHubService.hubConnection.on('ReceiveMessage', (arguments) {
-      final fromUserId = arguments?[0];
-      final message = arguments?[1];
+      if (arguments == null || arguments.isEmpty) return;
+
+      final data = arguments[0] as Map<String, dynamic>;
+
+      final fromUserId = data["fromUserId"];
+      final message = data["message"];
 
       if (fromUserId == null || message == null) return;
 

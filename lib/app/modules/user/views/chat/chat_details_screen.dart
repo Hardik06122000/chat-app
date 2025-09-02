@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:developer';
+import 'dart:io';
 
 import 'package:chat_app/app/core/constants/app_color.dart';
 import 'package:chat_app/app/core/constants/app_variable.dart';
@@ -10,12 +11,16 @@ import 'package:chat_app/app/modules/user/provider/chat_history_provider.dart';
 import 'package:chat_app/app/modules/user/services/signalR_services.dart';
 import 'package:chat_app/app/modules/user/views/chat/disappearing_messages_screen.dart';
 import 'package:chat_app/app/modules/user/views/chat/voice_call_screen.dart';
+import 'package:chat_app/app/widgets/coomon_image_priview.dart';
 import 'package:chat_app/app/widgets/whatsapp_textfiled.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_webrtc/flutter_webrtc.dart';
 import 'package:intl/intl.dart';
+import 'package:open_filex/open_filex.dart';
+import 'package:path_provider/path_provider.dart';
 import 'package:provider/provider.dart';
 import 'package:signalr_netcore/signalr_client.dart';
+import 'package:http/http.dart' as http;
 
 class ChatDetailsScreen extends StatefulWidget {
   final String? image;
@@ -34,21 +39,25 @@ class ChatDetailsScreen extends StatefulWidget {
 }
 
 class _ChatDetailsScreenState extends State<ChatDetailsScreen> {
+  // Call Variable
   RTCPeerConnection? _peerConnection;
   MediaStream? _localStream;
   RTCVideoRenderer _remoteRenderer = RTCVideoRenderer();
   RTCVideoRenderer _localRenderer = RTCVideoRenderer();
 
+  String? _pendingOffer;
+
+  // Variable
   final TextEditingController _messageController = TextEditingController();
   final ScrollController _scrollController = ScrollController();
+
+  // Chat Variable
   ChatHubService chatHubService = ChatHubService();
   DisappearTime selectedDisappearTime = DisappearTime.none;
 
   bool isTyping = false;
   bool _isCallEnded = false;
   Timer? _typingTimer;
-
-  String? _pendingOffer;
 
   final Set<String> onlineUsers = {};
 
@@ -91,20 +100,29 @@ class _ChatDetailsScreenState extends State<ChatDetailsScreen> {
 
     // ===================================================== Hub Receive Message =====================================================
     chatHubService.hubConnection.on('ReceiveMessage', (arguments) {
-      final fromUserId = arguments?[0];
-      final message = arguments?[1];
+      if (arguments == null || arguments.isEmpty) return;
+
+      final data = arguments[0] as Map<String, dynamic>;
+
+      final fromUserId = data["fromUserId"];
+      final toUserId = data["toUserId"];
+      final message = data["message"];
+      final sentAt = data["sentAt"];
+      final mediaUrl = data["mediaUrl"];
 
       if (fromUserId == null || message == null) return;
       final provider = Provider.of<ChatHistoryProvider>(context, listen: false);
+
       if (mounted)
         setState(() {
           provider.getChatHistoryList.insert(
             0,
             Messages(
-              toUserId: userId,
-              fromUserId: fromUserId.toString(),
-              message: message.toString(),
-              sentAt: DateTime.now().toIso8601String(),
+              toUserId: toUserId,
+              fromUserId: fromUserId,
+              message: message,
+              sentAt: sentAt,
+              mediaUrl: mediaUrl,
             ),
           );
         });
@@ -635,6 +653,8 @@ class _ChatDetailsScreenState extends State<ChatDetailsScreen> {
             Expanded(child: _buildMessageList()),
             WhatsAppInputBar(
               controller: _messageController,
+              toUserId: widget.toUserId,
+              groupId: "",
               onChanged: (text) {
                 if (text.isNotEmpty) {
                   chatHubService.hubConnection.invoke(
@@ -675,54 +695,71 @@ class _ChatDetailsScreenState extends State<ChatDetailsScreen> {
             return GestureDetector(
               onLongPress: isCurrentUser
                   ? () {
-                      showDialog(
-                        context: context,
-                        builder: (_) => AlertDialog(
-                          title: Text("Edit or Delete"),
-                          actions: [
-                            TextButton(
-                              onPressed: () {
-                                deleteMessage(msg.id!);
-                                Navigator.pop(context);
-                              },
-                              child: Text("Delete"),
-                            ),
-                            TextButton(
-                              onPressed: () {
-                                Navigator.pop(context);
-                                showDialog(
-                                  context: context,
-                                  builder: (_) {
-                                    TextEditingController _editController =
-                                        TextEditingController(
-                                          text: msg.message,
-                                        );
-                                    return AlertDialog(
-                                      title: Text("Edit Message"),
-                                      content: TextField(
-                                        controller: _editController,
-                                      ),
-                                      actions: [
-                                        TextButton(
-                                          onPressed: () {
-                                            editMessage(
-                                              msg.id!,
-                                              _editController.text,
-                                            );
-                                            Navigator.pop(context);
-                                          },
-                                          child: Text("Save"),
-                                        ),
-                                      ],
-                                    );
-                                  },
-                                );
-                              },
-                              child: Text("Edit"),
-                            ),
-                          ],
-                        ),
-                      );
+                      msg.mediaUrl!.isEmpty
+                          ? showDialog(
+                              context: context,
+                              builder: (_) => AlertDialog(
+                                title: Text("Edit or Delete"),
+                                actions: [
+                                  TextButton(
+                                    onPressed: () {
+                                      deleteMessage(msg.id!);
+                                      Navigator.pop(context);
+                                    },
+                                    child: Text("Delete"),
+                                  ),
+                                  TextButton(
+                                    onPressed: () {
+                                      Navigator.pop(context);
+                                      showDialog(
+                                        context: context,
+                                        builder: (_) {
+                                          TextEditingController
+                                          _editController =
+                                              TextEditingController(
+                                                text: msg.message,
+                                              );
+                                          return AlertDialog(
+                                            title: Text("Edit Message"),
+                                            content: TextField(
+                                              controller: _editController,
+                                            ),
+                                            actions: [
+                                              TextButton(
+                                                onPressed: () {
+                                                  editMessage(
+                                                    msg.id!,
+                                                    _editController.text,
+                                                  );
+                                                  Navigator.pop(context);
+                                                },
+                                                child: Text("Save"),
+                                              ),
+                                            ],
+                                          );
+                                        },
+                                      );
+                                    },
+                                    child: Text("Edit"),
+                                  ),
+                                ],
+                              ),
+                            )
+                          : showDialog(
+                              context: context,
+                              builder: (_) => AlertDialog(
+                                title: Text("Delete"),
+                                actions: [
+                                  TextButton(
+                                    onPressed: () {
+                                      deleteMessage(msg.id!);
+                                      Navigator.pop(context);
+                                    },
+                                    child: Text("Delete"),
+                                  ),
+                                ],
+                              ),
+                            );
                     }
                   : null,
               child: Align(
@@ -748,49 +785,81 @@ class _ChatDetailsScreenState extends State<ChatDetailsScreen> {
                         ? CrossAxisAlignment.end
                         : CrossAxisAlignment.start,
                     children: [
-                      // msg.type == "image"
-                      //     ? ClipRRect(
-                      //   borderRadius: BorderRadius.circular(12),
-                      //   child: Image.network(
-                      //     msg.message ?? "",
-                      //     width: 200,
-                      //     height: 200,
-                      //     fit: BoxFit.cover,
-                      //     errorBuilder: (_, __, ___) => Icon(Icons.broken_image),
-                      //   ),
-                      // )
-                      //     : msg.type == "document"
-                      //     ?
-                      // Row(
-                      //   mainAxisSize: MainAxisSize.min,
-                      //   children: [
-                      //     Icon(
-                      //       Icons.insert_drive_file,
-                      //       color: isCurrentUser ? Colors.white : Colors.black,
-                      //     ),
-                      //     const SizedBox(width: 8),
-                      //     Flexible(
-                      //       child: Text(
-                      //         msg.message?.split('/').last ?? 'Document',
-                      //         style: TextStyle(
-                      //           color: isCurrentUser
-                      //               ? Colors.white
-                      //               : Colors.black,
-                      //           decoration: TextDecoration.underline,
-                      //         ),
-                      //       ),
-                      //     ),
-                      //   ],
-                      // ),
-                      Text(
-                        msg.message ?? "",
-                        style: TextStyle(
-                          fontSize: 16,
-                          color: isCurrentUser
-                              ? AppColor.white
-                              : AppColor.black,
-                        ),
-                      ),
+                      (msg.mediaUrl != null && msg.mediaUrl!.isNotEmpty) &&
+                              (msg.mediaUrl!.contains(".png") ||
+                                  msg.mediaUrl!.contains(".jpg") ||
+                                  msg.mediaUrl!.contains(".jpeg"))
+                          ? InkWell(
+                              onTap: () {
+                                Navigator.push(
+                                  context,
+                                  MaterialPageRoute(
+                                    builder: (_) => ImagePreviewScreen(
+                                      imageUrl: msg.mediaUrl!,
+                                    ),
+                                  ),
+                                );
+                              },
+                              child: ClipRRect(
+                                borderRadius: BorderRadius.circular(12),
+                                child: Image.network(
+                                  msg.mediaUrl ?? "",
+                                  width: 200,
+                                  height: 200,
+                                  fit: BoxFit.cover,
+                                  errorBuilder: (_, __, ___) => Icon(
+                                    Icons.broken_image,
+                                    size: 200,
+                                    color: isCurrentUser
+                                        ? AppColor.white
+                                        : AppColor.black,
+                                  ),
+                                ),
+                              ),
+                            )
+                          : (msg.mediaUrl != null &&
+                                    msg.mediaUrl!.isNotEmpty) &&
+                                (msg.mediaUrl!.contains(".pdf") ||
+                                    msg.mediaUrl!.contains(".doc") ||
+                                    msg.mediaUrl!.contains(".docx") ||
+                                    msg.mediaUrl!.contains(".xls") ||
+                                    msg.mediaUrl!.contains(".xlsx"))
+                          ? InkWell(
+                              onTap: () => openDocumentFromUrl(msg.mediaUrl!),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Icon(
+                                    Icons.insert_drive_file,
+                                    color: isCurrentUser
+                                        ? Colors.white
+                                        : Colors.black,
+                                  ),
+                                  const SizedBox(width: 8),
+                                  Flexible(
+                                    child: Text(
+                                      msg.mediaUrl?.split('-').last ??
+                                          'Document',
+                                      style: TextStyle(
+                                        color: isCurrentUser
+                                            ? Colors.white
+                                            : Colors.black,
+                                        decoration: TextDecoration.underline,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            )
+                          : Text(
+                              msg.message ?? "",
+                              style: TextStyle(
+                                fontSize: 16,
+                                color: isCurrentUser
+                                    ? AppColor.white
+                                    : AppColor.black,
+                              ),
+                            ),
                       SizedBox(height: 4),
                       Text(
                         "${DateFormat('h:mm a').format(DateTime.parse(msg.sentAt ?? "").add(Duration(hours: 5, minutes: 30)))}",
@@ -810,5 +879,30 @@ class _ChatDetailsScreenState extends State<ChatDetailsScreen> {
         );
       },
     );
+  }
+
+  Future<void> openDocumentFromUrl(String url) async {
+    try {
+      // Temporary directory
+      final dir = await getTemporaryDirectory();
+      final fileName = url.split('/').last;
+      final savePath = "${dir.path}/$fileName";
+
+      // Download with http
+      final response = await http.get(Uri.parse(url));
+
+      if (response.statusCode == 200) {
+        final file = File(savePath);
+        await file.writeAsBytes(response.bodyBytes);
+
+        // Open file
+        final result = await OpenFilex.open(savePath);
+        print("📂 OpenFilex result: ${result.message}");
+      } else {
+        print("❌ Download failed: ${response.statusCode}");
+      }
+    } catch (e) {
+      print("❌ Error opening document: $e");
+    }
   }
 }
