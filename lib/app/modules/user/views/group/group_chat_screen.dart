@@ -217,7 +217,7 @@ class _GroupChatScreenState extends State<GroupChatScreen>
                                 MaterialPageRoute(
                                   builder: (context) => GroupChatDetailScreen(
                                     groupId: chatGroup.groupId ?? "",
-                                    image: "",
+                                    image: chatGroup.imageUrl ?? "",
                                     name: chatGroup.name ?? "",
                                   ),
                                 ),

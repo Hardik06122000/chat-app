@@ -95,6 +95,7 @@ class _ChatDetailsScreenState extends State<ChatDetailsScreen> {
 
     // ===================================================== Hub Services Off =====================================================
     chatHubService.hubConnection.off('ReceiveMessage');
+    chatHubService.hubConnection.off('ReceiveMessageMedia');
     chatHubService.hubConnection.off('UserTyping');
     chatHubService.hubConnection.off('UserOnlineStatusChanged');
 
@@ -128,6 +129,43 @@ class _ChatDetailsScreenState extends State<ChatDetailsScreen> {
         });
 
       log('ReceiveMessage Success and Summary call sucess');
+      _scrollController.animateTo(
+        0.0,
+        duration: Duration(milliseconds: 300),
+        curve: Curves.easeOut,
+      );
+    });
+
+    // ===================================================== Hub Receive Message Chat Media =====================================================
+    chatHubService.hubConnection.on('ReceiveMessageMedia', (arguments) {
+      if (arguments == null || arguments.isEmpty) return;
+
+      final data = arguments[0] as Map<String, dynamic>;
+
+      final chatId = data["id"];
+      final fromUserId = data["fromUserId"];
+      final message = data["message"];
+      final sentAt = data["sentAt"];
+      final mediaUrl = data["mediaUrl"];
+
+      if (fromUserId == null || message == null) return;
+      final provider = Provider.of<ChatHistoryProvider>(context, listen: false);
+      if (mounted)
+        setState(() {
+          provider.getChatHistoryList.insert(
+            0,
+            Messages(
+              id: chatId,
+              toUserId: widget.toUserId,
+              fromUserId: fromUserId,
+              message: message,
+              sentAt: sentAt,
+              mediaUrl: mediaUrl,
+            ),
+          );
+        });
+
+      log('ReceiveMessageMedia Success and Summary call sucess');
       _scrollController.animateTo(
         0.0,
         duration: Duration(milliseconds: 300),

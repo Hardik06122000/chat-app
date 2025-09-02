@@ -43,6 +43,7 @@ class _UserHomeScreenState extends State<ChatScreen>
       setState(() {
         // Receive Message
         receivedMessage();
+        reciveMedia();
         // Online - Offline
         onlineOfflineUser();
       });
@@ -66,6 +67,28 @@ class _UserHomeScreenState extends State<ChatScreen>
         listen: false,
       ).fetchChatSummary(context: context);
       log("🗯 Chat Screen Count");
+    });
+  }
+
+  void reciveMedia() {
+    chatHubService.hubConnection.off('ReceiveMessageMedia');
+    chatHubService.hubConnection.on('ReceiveMessageMedia', (arguments) {
+      if (arguments == null || arguments.isEmpty) return;
+
+      final data = arguments[0] as Map<String, dynamic>;
+
+      final fromUserId = data["fromUserId"];
+      final message = data["message"];
+
+      final mediaUrl = data["mediaUrl"];
+
+      if (fromUserId == null || message == null || mediaUrl == null) return;
+
+      Provider.of<ChatProvider>(
+        context,
+        listen: false,
+      ).fetchChatSummary(context: context);
+      log("🗯 Media Screen Count");
     });
   }
 
@@ -232,6 +255,7 @@ class _UserHomeScreenState extends State<ChatScreen>
                                 ).fetchChatSummary(context: context);
 
                                 receivedMessage();
+                                reciveMedia();
                                 onlineOfflineUser();
                               }
                             },

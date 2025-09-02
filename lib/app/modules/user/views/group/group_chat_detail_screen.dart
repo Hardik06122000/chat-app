@@ -305,7 +305,7 @@ class _GroupChatDetailScreenState extends State<GroupChatDetailScreen> {
                     borderRadius: BorderRadius.circular(20),
                     child: widget.image == null || widget.image!.isEmpty
                         ? Text(widget.name[0])
-                        : Image.asset(widget.image!),
+                        : Image.network(widget.image!),
                   ),
                 ),
                 SizedBox(width: 10),
