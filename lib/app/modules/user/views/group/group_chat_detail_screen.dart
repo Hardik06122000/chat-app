@@ -16,6 +16,7 @@ import 'package:http/http.dart' as http;
 import 'package:open_filex/open_filex.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:provider/provider.dart';
+import 'package:signalr_netcore/hub_connection.dart';
 
 class GroupChatDetailScreen extends StatefulWidget {
   final String? image;
@@ -89,6 +90,7 @@ class _GroupChatDetailScreenState extends State<GroupChatDetailScreen> {
       final message = data["message"];
       final sentAt = data["sentAt"];
       final mediaUrl = data["mediaUrl"];
+      final userName = data["userName"];
 
       if (fromUserId == null || message == null) return;
       final provider = Provider.of<GroupProvider>(context, listen: false);
@@ -97,6 +99,7 @@ class _GroupChatDetailScreenState extends State<GroupChatDetailScreen> {
           provider.getGroupChatHistoryList.insert(
             0,
             GroupMessages(
+              userName: userName,
               groupId: userId,
               fromUserId: fromUserId,
               message: message,
@@ -114,40 +117,73 @@ class _GroupChatDetailScreenState extends State<GroupChatDetailScreen> {
       );
     });
 
+    // ===================================================== Hub Receive Message Group Chat Media =====================================================
+    chatHubService.hubConnection.on('ReceiveMessageGroupChatMedia', (
+      arguments,
+    ) {
+      if (arguments == null || arguments.isEmpty) return;
+
+      final data = arguments[0] as Map<String, dynamic>;
+
+      final fromUserId = data["fromUserId"];
+      final message = data["message"];
+      final sentAt = data["sentAt"];
+      final mediaUrl = data["mediaUrl"];
+      final userName = arguments[1] as String;
+
+      if (fromUserId == null || message == null) return;
+      final provider = Provider.of<GroupProvider>(context, listen: false);
+      if (mounted)
+        setState(() {
+          provider.getGroupChatHistoryList.insert(
+            0,
+            GroupMessages(
+              userName: userName,
+              groupId: userId,
+              fromUserId: fromUserId,
+              message: message,
+              sentAt: sentAt,
+              mediaUrl: mediaUrl,
+            ),
+          );
+        });
+
+      log('ReceiveMessageGroupChatMedia Success and Summary call sucess');
+      _scrollController.animateTo(
+        0.0,
+        duration: Duration(milliseconds: 300),
+        curve: Curves.easeOut,
+      );
+    });
+
     super.initState();
   }
 
   // ===================================================== Hub Send Message =====================================================
-  Future<void> sendMessage(String toUserId, String message) async {
+  Future<void> sendGroupMessage(String message) async {
     try {
-      // if (chatHubService.hubConnection.state != HubConnectionState.Connected) {
-      //   log('SignalR not connected. Trying to reconnect...');
-      //   await chatHubService.hubConnection.start();
-      // }
+      if (chatHubService.hubConnection.state != HubConnectionState.Connected) {
+        log('SignalR not connected. Trying to reconnect...');
+        await chatHubService.hubConnection.start();
+      }
 
-      // await chatHubService.hubConnection.invoke(
-      //   'SendMessage',
-      //   args: [toUserId, message],
+      await chatHubService.hubConnection.invoke(
+        'SendGroupMessage',
+        args: [widget.groupId, message],
+      );
+
+      // final provider = Provider.of<GroupProvider>(context, listen: false);
+      // provider.getGroupChatHistoryList.insert(
+      //   0,
+      //   GroupMessages(
+      //     groupId: widget.groupId,
+      //     fromUserId: userId,
+      //     message: message,
+      //     sentAt: DateTime.now().toUtc().toString(),
+      //   ),
       // );
 
-      Provider.of<GroupProvider>(context, listen: false).sendGroupMessage(
-        context: context,
-        groupId: widget.groupId,
-        message: message,
-      );
-
-      final provider = Provider.of<GroupProvider>(context, listen: false);
-      provider.getGroupChatHistoryList.insert(
-        0,
-        GroupMessages(
-          groupId: toUserId,
-          fromUserId: userId,
-          message: message,
-          sentAt: DateTime.now().toUtc().toString(),
-        ),
-      );
-
-      log('SendMessage Success: ${_messageController.text}');
+      log('SendGroupMessage Success: ${_messageController.text}');
       _messageController.clear();
       _scrollController.animateTo(
         0.0,
@@ -156,7 +192,7 @@ class _GroupChatDetailScreenState extends State<GroupChatDetailScreen> {
       );
       if (mounted) setState(() {});
     } catch (e) {
-      log('SendMessage error: $e');
+      log('SendGroupMessage error: $e');
     }
   }
 
@@ -307,8 +343,7 @@ class _GroupChatDetailScreenState extends State<GroupChatDetailScreen> {
                   );
                 }
               },
-              onSend: () =>
-                  sendMessage(widget.groupId, _messageController.text),
+              onSend: () => sendGroupMessage(_messageController.text),
             ),
             SizedBox(height: 10),
           ],

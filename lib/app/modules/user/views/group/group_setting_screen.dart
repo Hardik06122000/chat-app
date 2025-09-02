@@ -85,44 +85,51 @@ class _GroupMemberInfoScreenState extends State<GroupMemberInfoScreen> {
                         ),
                       ),
                     ),
-                    ListTile(
-                      leading: CircleAvatar(
-                        backgroundColor: AppColor.primaryColor,
-                        child: Icon(
-                          Icons.person_add_outlined,
-                          color: AppColor.white,
-                        ),
-                      ),
-                      title: Text("Add Members"),
-                      onTap: () async {
-                        final result = Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                            builder: (context) => SelectMembersScreen(
-                              selectedUser: provider.getGroupMemberList
-                                  .map(
-                                    (member) => GetAllUserList(
-                                      id: member.userId,
-                                      userName: member.memberName,
-                                    ),
-                                  )
-                                  .toList(),
-                              groupId: widget.groupId,
-                            ),
+                    if (provider.getGroupMemberList
+                        .where(
+                          (element) =>
+                              element.role == "Owner" &&
+                              element.userId == userId,
+                        )
+                        .isNotEmpty)
+                      ListTile(
+                        leading: CircleAvatar(
+                          backgroundColor: AppColor.primaryColor,
+                          child: Icon(
+                            Icons.person_add_outlined,
+                            color: AppColor.white,
                           ),
-                        );
-
-                        if (result == true) {
-                          await Provider.of<GroupProvider>(
+                        ),
+                        title: Text("Add Members"),
+                        onTap: () async {
+                          final result = Navigator.push(
                             context,
-                            listen: false,
-                          ).fetchGroupMember(
-                            context: context,
-                            groupId: widget.groupId,
+                            MaterialPageRoute(
+                              builder: (context) => SelectMembersScreen(
+                                selectedUser: provider.getGroupMemberList
+                                    .map(
+                                      (member) => GetAllUserList(
+                                        id: member.userId,
+                                        userName: member.memberName,
+                                      ),
+                                    )
+                                    .toList(),
+                                groupId: widget.groupId,
+                              ),
+                            ),
                           );
-                        }
-                      },
-                    ),
+
+                          if (result == true) {
+                            await Provider.of<GroupProvider>(
+                              context,
+                              listen: false,
+                            ).fetchGroupMember(
+                              context: context,
+                              groupId: widget.groupId,
+                            );
+                          }
+                        },
+                      ),
                     ListView.builder(
                       physics: NeverScrollableScrollPhysics(),
                       shrinkWrap: true,

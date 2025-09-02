@@ -293,13 +293,13 @@ class _WhatsAppInputBarState extends State<WhatsAppInputBar> {
           child: Row(
             children: [
               // Emoji Toggle
-              IconButton(
-                icon: const Icon(
-                  Icons.emoji_emotions_outlined,
-                  color: Colors.grey,
-                ),
-                onPressed: _toggleEmojiKeyboard,
-              ),
+              // IconButton(
+              //   icon: const Icon(
+              //     Icons.emoji_emotions_outlined,
+              //     color: Colors.grey,
+              //   ),
+              //   onPressed: _toggleEmojiKeyboard,
+              // ),
               // Text Field
               Expanded(
                 child: Container(
@@ -315,10 +315,17 @@ class _WhatsAppInputBarState extends State<WhatsAppInputBar> {
                         child: TextField(
                           controller: widget.controller,
                           focusNode: _focusNode,
-                          decoration: const InputDecoration(
-                            contentPadding: EdgeInsets.only(left: 10),
+                          decoration: InputDecoration(
+                            contentPadding: EdgeInsets.only(left: 10, top: 12),
                             hintText: "Type a message",
                             border: InputBorder.none,
+                            prefixIcon: IconButton(
+                              icon: Icon(
+                                Icons.emoji_emotions_outlined,
+                                color: Colors.grey,
+                              ),
+                              onPressed: _toggleEmojiKeyboard,
+                            ),
                           ),
                           onChanged: (value) {
                             if (mounted) setState(() {}); // for isTyping
@@ -326,6 +333,7 @@ class _WhatsAppInputBarState extends State<WhatsAppInputBar> {
                               widget.onChanged!(value); // ✅ emit changes
                             }
                           },
+
                           minLines: 1,
                           maxLines: 2,
                         ),

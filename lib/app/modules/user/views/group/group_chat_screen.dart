@@ -40,13 +40,14 @@ class _GroupChatScreenState extends State<GroupChatScreen>
     if (mounted)
       setState(() {
         // Receive Message
-        receivedMessage();
+        receivedGroupMessage();
+        reciveGroupMedia();
       });
     super.initState();
   }
 
-  void receivedMessage() {
-    // chatHubService.hubConnection.off('ReceiveGroupMessage');
+  void receivedGroupMessage() {
+    chatHubService.hubConnection.off('ReceiveGroupMessage');
     chatHubService.hubConnection.on('ReceiveGroupMessage', (arguments) {
       if (arguments == null || arguments.isEmpty) return;
 
@@ -63,6 +64,28 @@ class _GroupChatScreenState extends State<GroupChatScreen>
         listen: false,
       ).fetchGroup(context: context);
       log("🗯 Group Chat Screen Count");
+    });
+  }
+
+  void reciveGroupMedia() {
+    chatHubService.hubConnection.off('ReceiveMessageGroupChatMedia');
+    chatHubService.hubConnection.on('ReceiveMessageGroupChatMedia', (
+      arguments,
+    ) {
+      if (arguments == null || arguments.isEmpty) return;
+
+      final data = arguments[0] as Map<String, dynamic>;
+
+      final fromUserId = data["fromUserId"];
+      final mediaUrl = data["mediaUrl"];
+
+      if (fromUserId == null || mediaUrl == null) return;
+
+      Provider.of<GroupProvider>(
+        context,
+        listen: false,
+      ).fetchGroup(context: context);
+      log("🗯 Group Media Screen Count");
     });
   }
 
@@ -146,7 +169,14 @@ class _GroupChatScreenState extends State<GroupChatScreen>
                                 CircleAvatar(
                                   child: ClipRRect(
                                     borderRadius: BorderRadius.circular(20),
-                                    child: Text(chatGroup.name?[0] ?? ""),
+                                    child:
+                                        chatGroup.imageUrl == null ||
+                                            chatGroup.imageUrl!.isEmpty
+                                        ? Text(chatGroup.name?[0] ?? "")
+                                        : Image.network(
+                                            chatGroup.imageUrl ?? "",
+                                            fit: BoxFit.fitWidth,
+                                          ),
                                   ),
                                 ),
                               ],
@@ -197,6 +227,8 @@ class _GroupChatScreenState extends State<GroupChatScreen>
                                   context,
                                   listen: false,
                                 ).fetchGroup(context: context);
+                                receivedGroupMessage();
+                                reciveGroupMedia();
                               }
                             },
                           );
